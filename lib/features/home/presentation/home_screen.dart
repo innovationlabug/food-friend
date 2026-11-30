@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../core/navigation/app_route_observer.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/settings/settings_controller.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/theme_controller.dart';
+import '../../../core/widgets/adaptive_app_scaffold.dart';
 import '../../../core/widgets/app_navigation_drawer.dart';
 import '../../../core/widgets/app_svg_icon.dart';
 import '../../ingredients/data/ingredient_storage_service.dart';
@@ -148,14 +150,13 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final hasIngredients = _ingredientCount > 0;
 
-    return Scaffold(
-      drawer: const AppNavigationDrawer(
-        currentDestination: AppDestination.home,
-      ),
+    return AdaptiveAppScaffold(
+      currentDestination: AppDestination.home,
+      showBottomNavigation: true,
       appBar: AppBar(
         leading: const AppMenuButton(),
         title: Row(
@@ -198,73 +199,88 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
         child: ListenableBuilder(
           listenable: SettingsController.instance,
           builder: (context, _) {
-            return ResponsiveContainer(
-              padding: EdgeInsets.symmetric(
-                horizontal: context.isMobile ? 14 : 24,
-                vertical: context.isMobile ? 12 : 18,
-              ),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final salesReport = _salesReport;
-                  final hasSalesAlert =
-                      SettingsController.instance.enableSupermarketDeals &&
-                          salesReport != null &&
-                          salesReport.hasMatches;
-                  final canFitInViewport =
-                      constraints.maxHeight >= (hasSalesAlert ? 640 : 480);
-                  if (canFitInViewport) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildHeroHeader(context),
-                        if (hasSalesAlert) ...[
-                          const SizedBox(height: 8),
-                          SalesAlertBanner(
-                            report: salesReport,
-                            compact: true,
-                            onTapViewDeals: () => _pushAndRefresh(
-                              const SupermarketDealsScreen(),
-                            ),
-                          ),
-                        ],
-                        SizedBox(height: context.isMobile ? 10 : 14),
-                        Expanded(
-                          child: _buildDynamicPanelGrid(
-                            context,
-                            hasIngredients: hasIngredients,
-                            useExpandedRows: true,
-                          ),
-                        ),
-                      ],
-                    );
-                  }
+            return LayoutBuilder(
+              builder: (context, outerConstraints) {
+                final isCompactWidth =
+                    outerConstraints.maxWidth < Breakpoints.mobile;
+                return ResponsiveContainer(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isCompactWidth ? 14 : tokens.spaceXl,
+                    vertical: isCompactWidth ? tokens.spaceMd : 18,
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final salesReport = _salesReport;
+                      final hasSalesAlert =
+                          SettingsController.instance.enableSupermarketDeals &&
+                              salesReport != null &&
+                              salesReport.hasMatches;
+                      final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                      final minViewportHeight =
+                          (hasSalesAlert ? 560.0 : 450.0) *
+                              (textScale > 1.25 ? textScale * 0.9 : 1.0);
+                      final canFitInViewport =
+                          constraints.maxHeight >= minViewportHeight;
 
-                  return SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildHeroHeader(context),
-                        if (hasSalesAlert) ...[
-                          const SizedBox(height: 10),
-                          SalesAlertBanner(
-                            report: salesReport,
-                            compact: true,
-                            onTapViewDeals: () => _pushAndRefresh(
-                              const SupermarketDealsScreen(),
+                      if (canFitInViewport) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildHeroHeader(context, isCompactWidth: isCompactWidth),
+                            if (hasSalesAlert) ...[
+                              SizedBox(height: tokens.spaceSm),
+                              SalesAlertBanner(
+                                report: salesReport,
+                                compact: true,
+                                onTapViewDeals: () => _pushAndRefresh(
+                                  const SupermarketDealsScreen(),
+                                ),
+                              ),
+                            ],
+                            SizedBox(
+                              height: isCompactWidth ? 10 : 14,
                             ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        _buildDynamicPanelGrid(
-                          context,
-                          hasIngredients: hasIngredients,
-                          useExpandedRows: false,
+                            Expanded(
+                              child: _buildDynamicPanelGrid(
+                                context,
+                                isCompactWidth: isCompactWidth,
+                                hasIngredients: hasIngredients,
+                                useExpandedRows: true,
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+
+                      return SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildHeroHeader(context, isCompactWidth: isCompactWidth),
+                            if (hasSalesAlert) ...[
+                              SizedBox(height: tokens.spaceSm + 2),
+                              SalesAlertBanner(
+                                report: salesReport,
+                                compact: true,
+                                onTapViewDeals: () => _pushAndRefresh(
+                                  const SupermarketDealsScreen(),
+                                ),
+                              ),
+                            ],
+                            SizedBox(height: tokens.spaceMd),
+                            _buildDynamicPanelGrid(
+                              context,
+                              isCompactWidth: isCompactWidth,
+                              hasIngredients: hasIngredients,
+                              useExpandedRows: false,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                      );
+                    },
+                  ),
+                );
+              },
             );
           },
         ),
@@ -272,23 +288,28 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
     );
   }
 
-  Widget _buildHeroHeader(BuildContext context) {
+  Widget _buildHeroHeader(
+    BuildContext context, {
+    required bool isCompactWidth,
+  }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isMobile = context.isMobile;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          'Bienvenido a Food Friend',
-          style: (isMobile
-                  ? theme.textTheme.titleLarge
-                  : theme.textTheme.headlineSmall)
-              ?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colorScheme.onSurface,
+        Semantics(
+          header: true,
+          child: Text(
+            'Bienvenido a Food Friend',
+            style: (isCompactWidth
+                    ? theme.textTheme.titleLarge
+                    : theme.textTheme.headlineSmall)
+                ?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: colorScheme.onSurface,
+            ),
           ),
         ),
         const SizedBox(height: 2),
@@ -304,10 +325,12 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
 
   Widget _buildDynamicPanelGrid(
     BuildContext context, {
+    required bool isCompactWidth,
     required bool hasIngredients,
     required bool useExpandedRows,
   }) {
-    final gap = context.isMobile ? 10.0 : 16.0;
+    final tokens = context.tokens;
+    final gap = isCompactWidth ? 10.0 : tokens.spaceLg;
     final settings = SettingsController.instance;
     final hideRecipeManagement = !settings.enableRecipeManagement;
     final hideNutritionTips = !settings.enableNutritionAndGoals;
@@ -446,6 +469,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     final Color cardColor;
     final Color iconBgColor;
@@ -466,29 +490,31 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
       cardColor = colorScheme.surfaceContainerLow;
       iconBgColor = colorScheme.surfaceContainerHighest;
       iconColor = colorScheme.primary;
-      borderColor = colorScheme.outlineVariant.withValues(alpha: 0.55);
+      borderColor = tokens.subtleCardBorder;
     }
 
     return Semantics(
       button: true,
-      label: title,
+      label: '$title. $description',
+      excludeSemantics: true,
       child: Card(
         margin: EdgeInsets.zero,
         elevation: isPrimary ? 2 : 0,
         clipBehavior: Clip.antiAlias,
         color: cardColor,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(tokens.radiusLg),
           side: BorderSide(color: borderColor, width: isPrimary ? 1.5 : 1),
         ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(tokens.radiusLg),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final tightHeight = constraints.maxHeight < 155;
+              final tightHeight = constraints.maxHeight < 148;
               final tightWidth = constraints.maxWidth < 155;
-              final padding = (tightHeight || tightWidth) ? 12.0 : 16.0;
+              final padding =
+                  (tightHeight || tightWidth) ? tokens.spaceMd : tokens.spaceLg;
               final iconSize = (tightHeight || isCompact) ? 18.0 : 22.0;
               final iconBoxPad = (tightHeight || isCompact) ? 7.0 : 10.0;
 
@@ -502,7 +528,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                       height: 1.2,
                     );
 
-              final showDescription = constraints.maxHeight >= 118;
+              final showDescription = constraints.maxHeight >= 104;
 
               return Padding(
                 padding: EdgeInsets.all(padding),
@@ -514,7 +540,8 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
+                        AnimatedContainer(
+                          duration: AppMotion.duration(context),
                           padding: EdgeInsets.all(iconBoxPad),
                           decoration: BoxDecoration(
                             color: iconBgColor,
@@ -544,12 +571,12 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                             child: Text(
                               title,
                               style: titleStyle,
-                              maxLines: constraints.maxHeight < 100 ? 1 : 2,
+                              maxLines: constraints.maxHeight < 92 ? 1 : 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           if (showDescription) ...[
-                            SizedBox(height: tightHeight ? 2 : 4),
+                            SizedBox(height: tightHeight ? 2 : tokens.spaceXs),
                             Flexible(
                               child: Text(
                                 description,

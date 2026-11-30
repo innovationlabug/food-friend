@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/settings/settings_controller.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/string_normalizer.dart';
+import '../../../core/widgets/adaptive_app_scaffold.dart';
 import '../../../core/widgets/app_navigation_drawer.dart';
 import '../../../core/widgets/app_svg_icon.dart';
 import '../../ingredients/data/ingredient_storage_service.dart';
@@ -328,7 +330,9 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
   Future<void> _openDayRecipeDetail(MealPlanDay day) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        settings: RouteSettings(name: 'planner_day_${day.dayNumber}_${day.recipe.id}'),
+        settings: RouteSettings(
+          name: 'planner_day_${day.dayNumber}_${day.recipe.id}',
+        ),
         builder: (_) => RecipeDetailScreen(
           recipe: day.recipe,
           matchedIngredients: day.matchedPantryIngredients,
@@ -349,10 +353,11 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      drawer: const AppNavigationDrawer(
-        currentDestination: AppDestination.multiDayPlanner,
-      ),
+    final tokens = context.tokens;
+
+    return AdaptiveAppScaffold(
+      currentDestination: AppDestination.multiDayPlanner,
+      showBottomNavigation: false,
       appBar: AppBar(
         leadingWidth: appBarLeadingWidth(context),
         leading: const AppBarLeading(),
@@ -363,7 +368,10 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
       ),
       body: SafeArea(
         child: ResponsiveContainer(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          padding: EdgeInsets.symmetric(
+            horizontal: tokens.spaceLg,
+            vertical: tokens.spaceMd,
+          ),
           child: _isLoading
               ? _buildLoadingState(context)
               : _buildPlannerBody(context),
@@ -375,12 +383,13 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
   Widget _buildLoadingState(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const CircularProgressIndicator(),
-          const SizedBox(height: 16),
+          SizedBox(height: tokens.spaceLg),
           Text(
             'Organizando tu plan de comidas...',
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -393,34 +402,60 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
   }
 
   Widget _buildPlannerBody(BuildContext context) {
+    final tokens = context.tokens;
     final plan = _plan ??
         const MultiDayMealPlan(
           daysCount: 3,
           days: [],
         );
 
-    return ListView(
-      children: [
-        _buildDaySelectorCard(context),
-        const SizedBox(height: 12),
-        _buildCategoryFilters(context),
-        const SizedBox(height: 8),
-        _buildTimeFilters(context),
-        if (SettingsController.instance.enableNutritionAndGoals &&
-            _activeHealthGoals.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          _buildActiveGoalsBar(context),
-        ],
-        const SizedBox(height: 12),
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildDaySelectorCard(context),
+              SizedBox(height: tokens.spaceSm),
+              _buildCategoryFilters(context),
+              SizedBox(height: tokens.spaceXs),
+              _buildTimeFilters(context),
+              if (SettingsController.instance.enableNutritionAndGoals &&
+                  _activeHealthGoals.isNotEmpty) ...[
+                SizedBox(height: tokens.spaceXs),
+                _buildActiveGoalsBar(context),
+              ],
+              SizedBox(height: tokens.spaceSm),
+            ],
+          ),
+        ),
         if (plan.isEmpty)
-          _buildEmptyPlanState(context)
+          SliverToBoxAdapter(child: _buildEmptyPlanState(context))
         else ...[
-          _buildPlanSummaryBanner(context, plan),
-          const SizedBox(height: 12),
-          _buildDaysList(context, plan),
-          const SizedBox(height: 16),
-          _buildMissingIngredientsSection(context, plan),
-          const SizedBox(height: 24),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: tokens.spaceSm),
+              child: _buildPlanSummaryBanner(context, plan),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: AdaptiveCardGrid(
+              itemCount: plan.days.length,
+              spacing: tokens.spaceMd,
+              equalizeRowHeight: false,
+              itemBuilder: (context, index) =>
+                  _buildDayCard(context, plan.days[index]),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: tokens.spaceLg,
+                bottom: tokens.spaceXl,
+              ),
+              child: _buildMissingIngredientsSection(context, plan),
+            ),
+          ),
         ],
       ],
     );
@@ -429,6 +464,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
   Widget _buildDaySelectorCard(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final pantryCount = _availableIngredientNames.length;
     final pantrySummary = pantryCount == 0
         ? 'Explorando recetas del catálogo local'
@@ -437,7 +473,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
             : 'Priorizando $pantryCount ingredientes de tu despensa';
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(tokens.spaceMd),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(14),
@@ -448,7 +484,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: EdgeInsets.all(tokens.spaceSm),
                 decoration: BoxDecoration(
                   color: colorScheme.primaryContainer,
                   shape: BoxShape.circle,
@@ -464,10 +500,13 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '¿Para cuántos días quieres cocinar?',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        '¿Para cuántos días quieres cocinar?',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -482,10 +521,10 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: tokens.spaceMd),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: tokens.spaceSm,
+            runSpacing: tokens.spaceSm,
             children: MultiDayPlannerService.supportedDayCounts.map((days) {
               final isSelected = _selectedDays == days;
               return ChoiceChip(
@@ -508,13 +547,14 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
   }
 
   Widget _buildCategoryFilters(BuildContext context) {
+    final tokens = context.tokens;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: _categories.map((cat) {
           final isSelected = _selectedCategory == cat;
           return Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: EdgeInsets.only(right: tokens.spaceSm),
             child: ChoiceChip(
               key: ValueKey('planner_category_$cat'),
               label: Text(cat),
@@ -535,6 +575,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
   Widget _buildTimeFilters(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -553,11 +594,11 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: tokens.spaceSm),
           ...RecipeTimeFilter.values.map((filter) {
             final isSelected = _selectedTimeFilter == filter;
             return Padding(
-              padding: const EdgeInsets.only(right: 8),
+              padding: EdgeInsets.only(right: tokens.spaceSm),
               child: FilterChip(
                 key: ValueKey('planner_time_${filter.name}'),
                 label: Text(filter.label),
@@ -587,7 +628,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
     final goalSummary = _activeHealthGoals.map((g) => g.shortLabel).join(', ');
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: colorScheme.primaryContainer.withValues(alpha: 0.25),
         borderRadius: BorderRadius.circular(10),
@@ -603,7 +644,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
           Expanded(
             child: Text(
               'Metas activas: $goalSummary',
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
@@ -614,11 +655,6 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
           const SizedBox(width: 8),
           TextButton(
             onPressed: _openNutritionGoals,
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            ),
             child: const Text('Cambiar metas'),
           ),
         ],
@@ -629,6 +665,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
   Widget _buildPlanSummaryBanner(BuildContext context, MultiDayMealPlan plan) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final shared = plan.sharedCoreIngredients;
     final sharedPreview = shared.take(5).join(', ');
     final extraCount = shared.length > 5 ? shared.length - 5 : 0;
@@ -640,10 +677,13 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
 
     return Container(
       key: const ValueKey('plan_summary_banner'),
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.symmetric(
+        horizontal: tokens.spaceMd,
+        vertical: tokens.spaceSm + 2,
+      ),
       decoration: BoxDecoration(
         color: colorScheme.primaryContainer.withValues(alpha: 0.28),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
         border: Border.all(
           color: colorScheme.primary.withValues(alpha: 0.25),
         ),
@@ -661,11 +701,14 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Plan de ${plan.days.length} días con variaciones',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSurface,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Plan de ${plan.days.length} días con variaciones',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -684,46 +727,10 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
     );
   }
 
-  Widget _buildDaysList(BuildContext context, MultiDayMealPlan plan) {
-    final days = plan.days;
-    if (!context.isDesktop) {
-      return Column(
-        children: [
-          for (int i = 0; i < days.length; i++) ...[
-            _buildDayCard(context, days[i]),
-            if (i < days.length - 1) const SizedBox(height: 12),
-          ],
-        ],
-      );
-    }
-
-    final rowCount = (days.length + 1) ~/ 2;
-    return Column(
-      children: [
-        for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) ...[
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _buildDayCard(context, days[rowIndex * 2])),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: (rowIndex * 2 + 1) < days.length
-                      ? _buildDayCard(context, days[rowIndex * 2 + 1])
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ),
-          ),
-          if (rowIndex < rowCount - 1) const SizedBox(height: 12),
-        ],
-      ],
-    );
-  }
-
   Widget _buildDayCard(BuildContext context, MealPlanDay day) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final recipe = day.recipe;
     final settings = SettingsController.instance;
     final showGtqPricing = settings.enableGtqPricing;
@@ -748,19 +755,19 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
         side: BorderSide(
           color: day.hasAllIngredients
               ? colorScheme.primary.withValues(alpha: 0.6)
-              : colorScheme.outlineVariant.withValues(alpha: 0.55),
+              : tokens.subtleCardBorder,
           width: day.hasAllIngredients ? 1.5 : 1.0,
         ),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
         onTap: () => _openDayRecipeDetail(day),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(tokens.spaceLg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -781,7 +788,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+              SizedBox(height: tokens.spaceXs),
               Text(
                 recipe.title,
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -789,7 +796,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
                 ),
               ),
               if (metaDetails.isNotEmpty) ...[
-                const SizedBox(height: 4),
+                SizedBox(height: tokens.spaceXs),
                 Text(
                   metaDetails.join(' • '),
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -807,7 +814,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
                   ),
                   decoration: BoxDecoration(
                     color: colorScheme.secondaryContainer.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(tokens.radiusSm),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -817,10 +824,10 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
                         child: AppSvgIcon(
                           assetName: 'refresh',
                           size: 15,
-                          color: colorScheme.primary,
+                          color: colorScheme.onSecondaryContainer,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: tokens.spaceSm),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -861,7 +868,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 8),
+              SizedBox(height: tokens.spaceSm),
               Text(
                 'Tienes ${day.matchedCount} de ${day.totalIngredients} ingredientes',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -878,7 +885,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.outline,
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -904,6 +911,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
   ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final allMissing = plan.consolidatedMissingIngredients;
 
     if (allMissing.isEmpty) {
@@ -911,8 +919,8 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
         key: const ValueKey('plan_missing_ingredients_section'),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: colorScheme.primaryContainer.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(12),
+          color: tokens.successContainer,
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
           border: Border.all(
             color: colorScheme.primary.withValues(alpha: 0.35),
           ),
@@ -922,14 +930,14 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
             AppSvgIcon(
               assetName: 'check_circle',
               size: 20,
-              color: colorScheme.primary,
+              color: tokens.onSuccessContainer,
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 '¡Tienes todos los ingredientes necesarios para cocinar los ${plan.days.length} días!',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.primary,
+                  color: tokens.onSuccessContainer,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -944,34 +952,35 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
 
     return Container(
       key: const ValueKey('plan_missing_ingredients_section'),
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(tokens.spaceLg),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+        border: Border.all(color: tokens.subtleCardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              AppSvgIcon(
-                assetName: 'shopping_cart',
-                size: 20,
-                color: colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Ingredientes faltantes del plan (${allMissing.length})',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+          Semantics(
+            header: true,
+            child: Row(
+              children: [
+                AppSvgIcon(
+                  assetName: 'shopping_cart',
+                  size: 20,
+                  color: colorScheme.primary,
+                ),
+                SizedBox(width: tokens.spaceSm),
+                Expanded(
+                  child: Text(
+                    'Ingredientes faltantes del plan (${allMissing.length})',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -980,7 +989,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
               color: colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: tokens.spaceMd),
           FilledButton.icon(
             key: const ValueKey('add_all_plan_missing_button'),
             onPressed: pendingToAdd.isEmpty || _isAddingMissing
@@ -999,7 +1008,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
                   : 'Agregar faltantes a Lista de compras (${pendingToAdd.length})',
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: tokens.spaceMd),
           for (int i = 0; i < allMissing.length; i++) ...[
             _buildMissingItemRow(context, allMissing[i]),
             if (i < allMissing.length - 1) const SizedBox(height: 6),
@@ -1015,14 +1024,18 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
   ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final inList = _isInShoppingList(ingredient);
 
     return Container(
       key: ValueKey('plan_missing_item_${ingredient.normalizedName}'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: EdgeInsets.symmetric(
+        horizontal: tokens.spaceMd,
+        vertical: tokens.spaceXs,
+      ),
       decoration: BoxDecoration(
         color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(tokens.radiusSm),
         border: Border.all(
           color: colorScheme.outlineVariant.withValues(alpha: 0.45),
         ),
@@ -1037,14 +1050,9 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: tokens.spaceSm),
           TextButton.icon(
             onPressed: inList ? null : () => _addSingleMissing(ingredient),
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            ),
             icon: AppSvgIcon(
               assetName: inList ? 'check' : 'plus',
               size: 16,
@@ -1062,9 +1070,13 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
   Widget _buildEmptyPlanState(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+      padding: EdgeInsets.symmetric(
+        vertical: tokens.spaceXxl,
+        horizontal: tokens.spaceLg,
+      ),
       child: Column(
         children: [
           AppSvgIcon(
@@ -1072,7 +1084,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
             size: 48,
             color: colorScheme.outline,
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: tokens.spaceLg),
           Text(
             'No hay suficientes recetas bajo este filtro',
             style: theme.textTheme.titleMedium?.copyWith(
@@ -1080,7 +1092,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: tokens.spaceSm),
           Text(
             'Prueba limpiando los filtros de categoría o tiempo para armar tu plan de $_selectedDays días.',
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -1088,7 +1100,7 @@ class _MultiDayPlannerScreenState extends State<MultiDayPlannerScreen> {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: tokens.spaceLg),
           OutlinedButton.icon(
             onPressed: () {
               _selectedCategory = 'Todos';

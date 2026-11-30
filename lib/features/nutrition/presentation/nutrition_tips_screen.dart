@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/settings/settings_controller.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/string_normalizer.dart';
+import '../../../core/widgets/adaptive_app_scaffold.dart';
 import '../../../core/widgets/app_navigation_drawer.dart';
 import '../../../core/widgets/app_svg_icon.dart';
 import '../../ingredients/data/ingredient_storage_service.dart';
@@ -31,19 +33,11 @@ class NutritionTipsScreen extends StatefulWidget {
     this.healthGoalStorageService,
   });
 
-  /// Optional injected nutrition service for testing.
   final NutritionService? nutritionService;
-
-  /// Optional injected recipe history service for testing.
   final RecipeHistoryService? historyService;
-
-  /// Optional injected shopping list storage service for testing.
   final ShoppingListStorageService? shoppingListService;
-
-  /// Optional injected health goal storage service for testing.
   final HealthGoalStorageService? healthGoalStorageService;
 
-  /// Navigates to [NutritionTipsScreen].
   static Future<void> navigate(
     BuildContext context, {
     NutritionService? nutritionService,
@@ -217,11 +211,11 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
 
-    return Scaffold(
-      drawer: const AppNavigationDrawer(
-        currentDestination: AppDestination.nutritionTips,
-      ),
+    return AdaptiveAppScaffold(
+      currentDestination: AppDestination.nutritionTips,
+      showBottomNavigation: false,
       appBar: AppBar(
         leadingWidth: appBarLeadingWidth(context),
         leading: const AppBarLeading(),
@@ -243,7 +237,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
       ),
       body: SafeArea(
         child: ResponsiveContainer(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          padding: EdgeInsets.all(tokens.spaceLg),
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
               : _buildContent(context),
@@ -257,57 +251,42 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
     if (report == null) {
       return const SizedBox.shrink();
     }
-
-    final isDesktop = context.isDesktop;
+    final tokens = context.tokens;
 
     return RefreshIndicator(
       onRefresh: _loadData,
       child: ListView(
         children: [
           _buildGoalsSection(context),
-          const SizedBox(height: 16),
+          SizedBox(height: tokens.spaceLg),
           if (!report.hasCookingHistory && _selectedGoals.isEmpty) ...[
             _buildEmptyGuidanceCard(context),
           ] else ...[
             if (report.hasCookingHistory) ...[
               _buildSummaryHeader(context, report),
-              const SizedBox(height: 16),
+              SizedBox(height: tokens.spaceLg),
             ],
             if (report.tips.isEmpty && report.hasCookingHistory)
               _buildBalancedHistoryCard(context)
             else if (report.tips.isNotEmpty) ...[
-              Text(
-                report.hasCookingHistory
-                    ? 'Consejos personalizados'
-                    : 'Recomendaciones para tus metas',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+              Semantics(
+                header: true,
+                child: Text(
+                  report.hasCookingHistory
+                      ? 'Consejos personalizados'
+                      : 'Recomendaciones para tus metas',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
               ),
-              const SizedBox(height: 12),
-              if (!isDesktop)
-                for (int i = 0; i < report.tips.length; i++) ...[
-                  _buildTipCard(context, report.tips[i]),
-                  if (i < report.tips.length - 1) const SizedBox(height: 12),
-                ]
-              else
-                for (int i = 0; i < report.tips.length; i += 2) ...[
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: _buildTipCard(context, report.tips[i])),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: i + 1 < report.tips.length
-                              ? _buildTipCard(context, report.tips[i + 1])
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (i + 2 < report.tips.length) const SizedBox(height: 12),
-                ],
+              SizedBox(height: tokens.spaceMd),
+              AdaptiveCardGrid(
+                itemCount: report.tips.length,
+                spacing: tokens.spaceMd,
+                itemBuilder: (context, index) =>
+                    _buildTipCard(context, report.tips[index]),
+              ),
             ],
           ],
           if (report.recommendedGoalRecipes.isNotEmpty) ...[
@@ -317,7 +296,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
               report.recommendedGoalRecipes,
             ),
           ],
-          const SizedBox(height: 16),
+          SizedBox(height: tokens.spaceLg),
         ],
       ),
     );
@@ -326,65 +305,51 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
   Widget _buildGoalsSection(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     const goals = HealthGoal.values;
-    final isDesktop = context.isDesktop;
 
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(tokens.spaceLg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                AppSvgIcon(
-                  assetName: 'nutrition',
-                  size: 20,
-                  color: colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Tus metas de salud',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+            Semantics(
+              header: true,
+              child: Row(
+                children: [
+                  AppSvgIcon(
+                    assetName: 'nutrition',
+                    size: 20,
+                    color: colorScheme.primary,
+                  ),
+                  SizedBox(width: tokens.spaceSm),
+                  Expanded(
+                    child: Text(
+                      'Tus metas de salud',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: tokens.spaceXs),
             Text(
               'Elige una o más metas para priorizar recetas y recibir consejos a tu medida.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 12),
-            if (!isDesktop)
-              for (int i = 0; i < goals.length; i++) ...[
-                _buildGoalTile(context, goals[i]),
-                if (i < goals.length - 1) const SizedBox(height: 8),
-              ]
-            else
-              for (int i = 0; i < goals.length; i += 2) ...[
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: _buildGoalTile(context, goals[i])),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: i + 1 < goals.length
-                            ? _buildGoalTile(context, goals[i + 1])
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
-                  ),
-                ),
-                if (i + 2 < goals.length) const SizedBox(height: 10),
-              ],
+            SizedBox(height: tokens.spaceMd),
+            AdaptiveCardGrid(
+              itemCount: goals.length,
+              spacing: tokens.spaceSm,
+              itemBuilder: (context, index) =>
+                  _buildGoalTile(context, goals[index]),
+            ),
           ],
         ),
       ),
@@ -394,89 +359,94 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
   Widget _buildGoalTile(BuildContext context, HealthGoal goal) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final isSelected = _selectedGoals.contains(goal);
 
     return Semantics(
       button: true,
       toggled: isSelected,
-      label: goal.label,
-      child: Card(
-        key: ValueKey('health_goal_${goal.storageKey}'),
-        margin: EdgeInsets.zero,
-        elevation: 0,
-        clipBehavior: Clip.antiAlias,
-        color: isSelected
-            ? colorScheme.primaryContainer.withValues(alpha: 0.45)
-            : colorScheme.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
+      label: '${goal.label}. ${goal.description}',
+      excludeSemantics: true,
+      child: AnimatedContainer(
+        duration: AppMotion.duration(context, AppMotion.fast),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? colorScheme.primaryContainer.withValues(alpha: 0.45)
+              : colorScheme.surface,
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
+          border: Border.all(
             color: isSelected
                 ? colorScheme.primary
-                : colorScheme.outlineVariant.withValues(alpha: 0.65),
+                : tokens.subtleCardBorder,
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
-        child: InkWell(
-          onTap: () => _toggleGoal(goal),
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? colorScheme.primary
-                        : colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(10),
+        child: Material(
+          key: ValueKey('health_goal_${goal.storageKey}'),
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _toggleGoal(goal),
+            borderRadius: BorderRadius.circular(tokens.radiusMd),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(tokens.spaceSm),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? colorScheme.primary
+                          : colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: AppSvgIcon(
+                      assetName: goal.iconName,
+                      size: 18,
+                      color: isSelected
+                          ? colorScheme.onPrimary
+                          : colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                  child: AppSvgIcon(
-                    assetName: goal.iconName,
-                    size: 18,
-                    color: isSelected
-                        ? colorScheme.onPrimary
-                        : colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        goal.label,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: colorScheme.onSurface,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          goal.label,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurface,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        goal.description,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          height: 1.3,
+                        const SizedBox(height: 2),
+                        Text(
+                          goal.description,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            height: 1.3,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: AppSvgIcon(
-                    assetName: isSelected ? 'check_circle' : 'circle',
-                    size: 20,
-                    color: isSelected
-                        ? colorScheme.primary
-                        : colorScheme.outline,
+                  SizedBox(width: tokens.spaceSm),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: AppSvgIcon(
+                      assetName: isSelected ? 'check_circle' : 'circle',
+                      size: 20,
+                      color: isSelected
+                          ? colorScheme.primary
+                          : colorScheme.outline,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -487,11 +457,12 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
   Widget _buildEmptyGuidanceCard(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return Card(
       color: colorScheme.primaryContainer.withValues(alpha: 0.45),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(tokens.spaceLg),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -499,7 +470,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(tokens.radiusMd),
               ),
               child: AppSvgIcon(
                 assetName: 'nutrition',
@@ -507,15 +478,18 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                 color: colorScheme.onPrimaryContainer,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: tokens.spaceMd),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Personaliza tu nutrición',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Personaliza tu nutrición',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -538,20 +512,21 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
   Widget _buildSummaryHeader(BuildContext context, NutritionReport report) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final mealLabel = report.recentMealsEvaluated == 1
         ? '1 comida reciente analizada'
         : '${report.recentMealsEvaluated} comidas recientes analizadas';
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(tokens.spaceLg),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(tokens.radiusMd),
               ),
               child: AppSvgIcon(
                 assetName: 'nutrition',
@@ -559,18 +534,21 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                 color: colorScheme.onPrimaryContainer,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: tokens.spaceMd),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Resumen de tu alimentación',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Resumen de tu alimentación',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: tokens.spaceXs),
                   Text(
                     mealLabel,
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -589,10 +567,11 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
   Widget _buildBalancedHistoryCard(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(tokens.spaceLg),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -600,7 +579,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(tokens.radiusMd),
               ),
               child: AppSvgIcon(
                 assetName: 'check',
@@ -608,7 +587,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                 color: colorScheme.onPrimaryContainer,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: tokens.spaceMd),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -638,6 +617,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
   Widget _buildTipCard(BuildContext context, NutritionTip tip) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     final (String iconName, Color containerColor, Color iconColor) =
         switch (tip.category) {
@@ -664,10 +644,12 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
     };
 
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(tokens.spaceLg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -676,7 +658,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: containerColor,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(tokens.radiusMd),
                   ),
                   child: AppSvgIcon(
                     assetName: iconName,
@@ -684,7 +666,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                     color: iconColor,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: tokens.spaceMd),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -708,10 +690,10 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
               ],
             ),
             if (tip.recommendedIngredients.isNotEmpty) ...[
-              const SizedBox(height: 12),
+              SizedBox(height: tokens.spaceMd),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: tokens.spaceSm,
+                runSpacing: tokens.spaceSm,
                 children: tip.recommendedIngredients.map((ingredient) {
                   final alreadyAdded = _isInShoppingList(ingredient);
                   return Tooltip(
@@ -735,10 +717,9 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                             : 'Agregar $ingredient',
                       ),
                       style: OutlinedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: tokens.spaceMd,
+                          vertical: 10,
                         ),
                       ),
                     ),
@@ -758,62 +739,40 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
   ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isDesktop = context.isDesktop;
+    final tokens = context.tokens;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            AppSvgIcon(
-              assetName: 'sparkles',
-              size: 20,
-              color: colorScheme.primary,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Recetas alineadas con tus metas',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+        Semantics(
+          header: true,
+          child: Row(
+            children: [
+              AppSvgIcon(
+                assetName: 'sparkles',
+                size: 20,
+                color: colorScheme.primary,
+              ),
+              SizedBox(width: tokens.spaceSm),
+              Expanded(
+                child: Text(
+                  'Recetas alineadas con tus metas',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 12),
-        if (!isDesktop)
-          for (int i = 0; i < recommendations.length; i++) ...[
-            _buildRecommendedRecipeCard(context, recommendations[i]),
-            if (i < recommendations.length - 1) const SizedBox(height: 10),
-          ]
-        else
-          for (int i = 0; i < recommendations.length; i += 2) ...[
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _buildRecommendedRecipeCard(
-                      context,
-                      recommendations[i],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: i + 1 < recommendations.length
-                        ? _buildRecommendedRecipeCard(
-                            context,
-                            recommendations[i + 1],
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ),
-            ),
-            if (i + 2 < recommendations.length) const SizedBox(height: 10),
-          ],
-        const SizedBox(height: 12),
+        SizedBox(height: tokens.spaceMd),
+        AdaptiveCardGrid(
+          itemCount: recommendations.length,
+          spacing: tokens.spaceMd,
+          itemBuilder: (context, index) =>
+              _buildRecommendedRecipeCard(context, recommendations[index]),
+        ),
+        SizedBox(height: tokens.spaceMd),
         OutlinedButton.icon(
           onPressed: _openSuggestionsWithGoals,
           icon: AppSvgIcon(
@@ -833,6 +792,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
   ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final recipe = item.recipe;
     final goalMatch = item.goalMatch;
 
@@ -845,13 +805,11 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
       margin: EdgeInsets.zero,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
+        side: BorderSide(color: tokens.subtleCardBorder),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
         onTap: () => _openRecipeDetail(recipe, goalMatch),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -869,7 +827,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: tokens.spaceSm),
                   AppSvgIcon(
                     assetName: 'chevron_right',
                     size: 18,
@@ -878,7 +836,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                 ],
               ),
               if (metaParts.isNotEmpty) ...[
-                const SizedBox(height: 4),
+                SizedBox(height: tokens.spaceXs),
                 Text(
                   metaParts.join(' • '),
                   style: theme.textTheme.bodySmall?.copyWith(

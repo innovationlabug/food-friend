@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_svg_icon.dart';
 import '../../data/sales_matcher_service.dart';
 
@@ -24,6 +25,7 @@ class SalesAlertBanner extends StatelessWidget {
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final count = report.matchedDeals.length;
     final title = compact
         ? (count == 1
@@ -43,83 +45,75 @@ class SalesAlertBanner extends StatelessWidget {
       elevation: 0,
       color: colorScheme.primaryContainer.withValues(alpha: 0.55),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(compact ? 12 : 14),
+        borderRadius: BorderRadius.circular(compact ? tokens.radiusMd : 14),
         side: BorderSide(
           color: colorScheme.primary.withValues(alpha: 0.35),
         ),
       ),
-      child: InkWell(
-        onTap: onTapViewDeals,
-        borderRadius: BorderRadius.circular(compact ? 12 : 14),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 10 : 14,
-            vertical: compact ? 6 : 12,
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(compact ? 6 : 9),
-                decoration: BoxDecoration(
-                  color: colorScheme.primary,
-                  borderRadius: BorderRadius.circular(compact ? 8 : 10),
-                ),
-                child: AppSvgIcon(
-                  assetName: 'store',
-                  size: compact ? 16 : 20,
-                  color: colorScheme.onPrimary,
-                ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 10 : 14,
+          vertical: compact ? 6 : tokens.spaceMd,
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: EdgeInsets.all(compact ? 6 : 9),
+              decoration: BoxDecoration(
+                color: colorScheme.primary,
+                borderRadius: BorderRadius.circular(compact ? tokens.radiusSm : 10),
               ),
-              SizedBox(width: compact ? 10 : 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+              child: AppSvgIcon(
+                assetName: 'store',
+                size: compact ? 16 : 20,
+                color: colorScheme.onPrimary,
+              ),
+            ),
+            SizedBox(width: compact ? 10 : tokens.spaceMd),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: (compact
+                            ? theme.textTheme.bodyMedium
+                            : theme.textTheme.titleMedium)
+                        ?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
+                    ),
+                    maxLines: compact ? 1 : 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (!compact) ...[
+                    const SizedBox(height: 2),
                     Text(
-                      title,
-                      style: (compact
-                              ? theme.textTheme.bodyMedium
-                              : theme.textTheme.titleMedium)
-                          ?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.onSurface,
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
                       ),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    if (!compact) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
                   ],
+                ],
+              ),
+            ),
+            SizedBox(width: tokens.spaceSm),
+            FilledButton.tonal(
+              onPressed: onTapViewDeals,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 12 : 14,
+                  vertical: 10,
                 ),
               ),
-              const SizedBox(width: 8),
-              FilledButton.tonal(
-                onPressed: onTapViewDeals,
-                style: FilledButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  minimumSize: compact ? Size.zero : null,
-                  tapTargetSize: compact
-                      ? MaterialTapTargetSize.shrinkWrap
-                      : MaterialTapTargetSize.padded,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 10 : 12,
-                    vertical: compact ? 6 : 8,
-                  ),
-                ),
-                child: const Text('Ver ofertas'),
-              ),
-            ],
-          ),
+              child: const Text('Ver ofertas'),
+            ),
+          ],
         ),
       ),
     );

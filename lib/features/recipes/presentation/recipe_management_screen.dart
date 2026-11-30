@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/string_normalizer.dart';
+import '../../../core/widgets/adaptive_app_scaffold.dart';
 import '../../../core/widgets/app_navigation_drawer.dart';
 import '../../../core/widgets/app_svg_icon.dart';
 import '../data/recipe_history_service.dart';
@@ -238,10 +240,11 @@ class _RecipeManagementScreenState extends State<RecipeManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      drawer: const AppNavigationDrawer(
-        currentDestination: AppDestination.recipeManagement,
-      ),
+    final tokens = context.tokens;
+
+    return AdaptiveAppScaffold(
+      currentDestination: AppDestination.recipeManagement,
+      showBottomNavigation: false,
       appBar: AppBar(
         leadingWidth: appBarLeadingWidth(context),
         leading: const AppBarLeading(),
@@ -252,25 +255,33 @@ class _RecipeManagementScreenState extends State<RecipeManagementScreen> {
       ),
       body: SafeArea(
         child: ResponsiveContainer(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: tokens.spaceLg,
+            vertical: tokens.spaceMd,
+          ),
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildHeader(context),
-                    const SizedBox(height: 10),
-                    _buildSearchField(context),
-                    const SizedBox(height: 10),
-                    _buildCookedFilterRow(context),
-                    const SizedBox(height: 6),
-                    _buildPreferenceFilterRow(context),
-                    const SizedBox(height: 6),
-                    _buildCategoryFilterRow(context),
-                    const SizedBox(height: 12),
-                    Expanded(
-                      child: _buildRecipeList(context),
+              : CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildHeader(context),
+                          SizedBox(height: tokens.spaceXs),
+                          _buildSearchField(context),
+                          SizedBox(height: tokens.spaceSm),
+                          _buildCookedFilterRow(context),
+                          SizedBox(height: tokens.spaceXs),
+                          _buildPreferenceFilterRow(context),
+                          SizedBox(height: tokens.spaceXs),
+                          _buildCategoryFilterRow(context),
+                          SizedBox(height: tokens.spaceSm),
+                        ],
+                      ),
                     ),
+                    ..._buildRecipeSlivers(context),
+                    SliverToBoxAdapter(child: SizedBox(height: tokens.spaceLg)),
                   ],
                 ),
         ),
@@ -280,6 +291,7 @@ class _RecipeManagementScreenState extends State<RecipeManagementScreen> {
 
   Widget _buildSearchField(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
 
     return TextField(
       controller: _searchController,
@@ -287,7 +299,10 @@ class _RecipeManagementScreenState extends State<RecipeManagementScreen> {
       decoration: InputDecoration(
         hintText: 'Buscar receta por nombre o categoría...',
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: tokens.spaceMd,
+          vertical: 12,
+        ),
         prefixIcon: Padding(
           padding: const EdgeInsets.all(10),
           child: AppSvgIcon(
@@ -313,7 +328,7 @@ class _RecipeManagementScreenState extends State<RecipeManagementScreen> {
               )
             : null,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
         ),
       ),
       onChanged: (value) {
@@ -331,24 +346,39 @@ class _RecipeManagementScreenState extends State<RecipeManagementScreen> {
     return Row(
       children: [
         Flexible(
-          child: Text(
-            'Administra tu recetario',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Administra tu recetario',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ),
-        const SizedBox(width: 8),
-        Tooltip(
-          message:
-              'Aquí puedes ver todas las recetas, consultar cuántas veces las has cocinado y marcarlas fácilmente como Favorita, Me gustó, No me gustó u ocultarlas.',
-          triggerMode: TooltipTriggerMode.tap,
-          preferBelow: true,
-          margin: const EdgeInsets.symmetric(horizontal: 20),
-          child: AppSvgIcon(
-            assetName: 'info',
-            size: 20,
-            color: colorScheme.onSurfaceVariant,
+        const SizedBox(width: 4),
+        Semantics(
+          button: true,
+          label: 'Información sobre gestión de recetas',
+          child: Focus(
+            child: Tooltip(
+              message:
+                  'Aquí puedes ver todas las recetas, consultar cuántas veces las has cocinado y marcarlas fácilmente como Favorita, Me gustó, No me gustó u ocultarlas.',
+              triggerMode: TooltipTriggerMode.tap,
+              preferBelow: true,
+              margin: const EdgeInsets.symmetric(horizontal: 20),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: AppSvgIcon(
+                    assetName: 'info',
+                    size: 20,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ],
@@ -369,14 +399,15 @@ class _RecipeManagementScreenState extends State<RecipeManagementScreen> {
       child: FilterChip(
         selected: isSelected,
         showCheckmark: false,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         labelPadding: const EdgeInsets.symmetric(horizontal: 4),
         label: Text(label),
         labelStyle: theme.textTheme.labelMedium?.copyWith(
           fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-          color: isSelected ? colorScheme.onPrimaryContainer : colorScheme.onSurface,
+          color: isSelected
+              ? colorScheme.onPrimaryContainer
+              : colorScheme.onSurface,
         ),
         selectedColor: colorScheme.primaryContainer,
         backgroundColor: colorScheme.surface,
@@ -495,166 +526,147 @@ class _RecipeManagementScreenState extends State<RecipeManagementScreen> {
     }
   }
 
-  Widget _buildRecipeList(BuildContext context) {
+  List<Widget> _buildRecipeSlivers(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final recipes = _filteredRecipes;
 
     if (recipes.isEmpty) {
       if (_selectedCategory != null) {
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppSvgIcon(
-                  assetName: 'restaurant',
-                  size: 40,
-                  color: colorScheme.outline,
+        return [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.all(tokens.spaceXl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppSvgIcon(
+                      assetName: 'restaurant',
+                      size: 40,
+                      color: colorScheme.outline,
+                    ),
+                    SizedBox(height: tokens.spaceMd),
+                    Text(
+                      'No se encontraron recetas de tipo "$_selectedCategory" en esta vista.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    SizedBox(height: tokens.spaceLg),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _selectedCategory = null;
+                        });
+                      },
+                      icon: AppSvgIcon(
+                        assetName: 'close',
+                        size: 16,
+                        color: colorScheme.primary,
+                      ),
+                      label: const Text('Mostrar todas las categorías'),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  'No se encontraron recetas de tipo "$_selectedCategory" en esta vista.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      _selectedCategory = null;
-                    });
-                  },
-                  icon: AppSvgIcon(
-                    assetName: 'close',
-                    size: 16,
-                    color: colorScheme.primary,
-                  ),
-                  label: const Text('Mostrar todas las categorías'),
-                ),
-              ],
+              ),
             ),
           ),
-        );
+        ];
       }
 
       if (_searchQuery.isNotEmpty) {
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppSvgIcon(
-                  assetName: 'search',
-                  size: 40,
-                  color: colorScheme.outline,
+        return [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.all(tokens.spaceXl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppSvgIcon(
+                      assetName: 'search',
+                      size: 40,
+                      color: colorScheme.outline,
+                    ),
+                    SizedBox(height: tokens.spaceMd),
+                    Text(
+                      'No se encontraron recetas que coincidan con "${_searchController.text.trim()}".',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    SizedBox(height: tokens.spaceLg),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() {
+                          _searchQuery = '';
+                        });
+                      },
+                      icon: AppSvgIcon(
+                        assetName: 'close',
+                        size: 16,
+                        color: colorScheme.primary,
+                      ),
+                      label: const Text('Limpiar búsqueda'),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  'No se encontraron recetas que coincidan con "${_searchController.text.trim()}".',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() {
-                      _searchQuery = '';
-                    });
-                  },
-                  icon: AppSvgIcon(
-                    assetName: 'close',
-                    size: 16,
-                    color: colorScheme.primary,
-                  ),
-                  label: const Text('Limpiar búsqueda'),
-                ),
-              ],
+              ),
             ),
           ),
-        );
+        ];
       }
 
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppSvgIcon(
-                assetName: 'restaurant',
-                size: 40,
-                color: colorScheme.outline,
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.all(tokens.spaceXl),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppSvgIcon(
+                    assetName: 'restaurant',
+                    size: 40,
+                    color: colorScheme.outline,
+                  ),
+                  SizedBox(height: tokens.spaceMd),
+                  Text(
+                    _emptyMessageForActiveFilters(),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              Text(
-                _emptyMessageForActiveFilters(),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-      );
+      ];
     }
 
-    if (!context.isDesktop) {
-      return ListView.separated(
+    return [
+      SliverAdaptiveCardGrid(
         itemCount: recipes.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        twoColumnMinWidth: 840,
+        spacing: tokens.spaceMd,
         itemBuilder: (context, index) {
           final recipe = recipes[index];
           final record =
               _history[recipe.id] ?? RecipeHistoryRecord(recipeId: recipe.id);
           return _buildRecipeCard(context, recipe, record);
         },
-      );
-    }
-
-    final rowCount = (recipes.length + 1) ~/ 2;
-    return ListView.separated(
-      itemCount: rowCount,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, rowIndex) {
-        final firstIndex = rowIndex * 2;
-        final secondIndex = firstIndex + 1;
-        final firstRecipe = recipes[firstIndex];
-        final firstRecord = _history[firstRecipe.id] ??
-            RecipeHistoryRecord(recipeId: firstRecipe.id);
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _buildRecipeCard(context, firstRecipe, firstRecord),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: secondIndex < recipes.length
-                    ? _buildRecipeCard(
-                        context,
-                        recipes[secondIndex],
-                        _history[recipes[secondIndex].id] ??
-                            RecipeHistoryRecord(
-                              recipeId: recipes[secondIndex].id,
-                            ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ),
-        );
-      },
-    );
+      ),
+    ];
   }
 
   Widget _buildRecipeCard(
@@ -664,37 +676,45 @@ class _RecipeManagementScreenState extends State<RecipeManagementScreen> {
   ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     final cookedText = record.timesCooked == 0
         ? 'Sin cocinar aún'
-        : (record.timesCooked == 1 ? 'Cocinada 1 vez' : 'Cocinada ${record.timesCooked} veces');
+        : (record.timesCooked == 1
+            ? 'Cocinada 1 vez'
+            : 'Cocinada ${record.timesCooked} veces');
 
     return Card(
       elevation: 0,
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
+        side: BorderSide(color: tokens.subtleCardBorder),
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => RecipeDetailScreen(
-                recipe: recipe,
-                historyService: _historyService,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          InkWell(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => RecipeDetailScreen(
+                    recipe: recipe,
+                    historyService: _historyService,
+                  ),
+                ),
+              ).then((_) => _loadData());
+            },
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                tokens.spaceLg,
+                tokens.spaceLg,
+                tokens.spaceLg,
+                tokens.spaceSm,
               ),
-            ),
-          ).then((_) => _loadData());
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
@@ -719,13 +739,18 @@ class _RecipeManagementScreenState extends State<RecipeManagementScreen> {
                       ],
                     ),
                   ),
+                  SizedBox(width: tokens.spaceSm),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: record.timesCooked > 0
                           ? colorScheme.primaryContainer.withValues(alpha: 0.6)
-                          : colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(8),
+                          : colorScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(tokens.radiusSm),
                     ),
                     child: Text(
                       cookedText,
@@ -739,35 +764,41 @@ class _RecipeManagementScreenState extends State<RecipeManagementScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              // Preference selector row
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final pref in [
-                    RecipePreference.favorite,
-                    RecipePreference.liked,
-                    RecipePreference.disliked,
-                    RecipePreference.never,
-                  ])
-                    _buildSmallPreferenceChip(
-                      context,
-                      recipe: recipe,
-                      preference: pref,
-                      iconName: RecipePreferenceStyle.iconFor(pref),
-                      label: RecipePreferenceStyle.labelFor(
-                        pref,
-                        isSelected: record.preference == pref,
-                      ),
-                      isSelected: record.preference == pref,
-                      activeColor: RecipePreferenceStyle.colorFor(context, pref),
-                    ),
-                ],
-              ),
-            ],
+            ),
           ),
-        ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              tokens.spaceLg,
+              0,
+              tokens.spaceLg,
+              tokens.spaceSm,
+            ),
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 0,
+              children: [
+                for (final pref in [
+                  RecipePreference.favorite,
+                  RecipePreference.liked,
+                  RecipePreference.disliked,
+                  RecipePreference.never,
+                ])
+                  _buildSmallPreferenceChip(
+                    context,
+                    recipe: recipe,
+                    preference: pref,
+                    iconName: RecipePreferenceStyle.iconFor(pref),
+                    label: RecipePreferenceStyle.labelFor(
+                      pref,
+                      isSelected: record.preference == pref,
+                    ),
+                    isSelected: record.preference == pref,
+                    activeColor: RecipePreferenceStyle.colorFor(context, pref),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -783,39 +814,61 @@ class _RecipeManagementScreenState extends State<RecipeManagementScreen> {
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(6),
-      onTap: () => _updatePreference(recipe, preference),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? activeColor.withValues(alpha: 0.15)
-              : colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: isSelected ? activeColor : colorScheme.outlineVariant.withValues(alpha: 0.5),
-            width: isSelected ? 1.5 : 1.0,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppSvgIcon(
-              assetName: iconName,
-              size: 14,
-              color: isSelected ? activeColor : colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? activeColor : colorScheme.onSurfaceVariant,
+    return Semantics(
+      button: true,
+      toggled: isSelected,
+      label: '$label para ${recipe.title}',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(tokens.radiusSm),
+        onTap: () => _updatePreference(recipe, preference),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            widthFactor: 1.0,
+            child: AnimatedContainer(
+              duration: AppMotion.duration(context, AppMotion.fast),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? activeColor.withValues(alpha: 0.14)
+                    : colorScheme.surfaceContainerHighest
+                        .withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: isSelected
+                      ? activeColor
+                      : colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  width: isSelected ? 1.5 : 1.0,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppSvgIcon(
+                    assetName: iconName,
+                    size: 14,
+                    color: isSelected
+                        ? activeColor
+                        : colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    label,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontWeight:
+                          isSelected ? FontWeight.bold : FontWeight.w500,
+                      color: isSelected
+                          ? activeColor
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

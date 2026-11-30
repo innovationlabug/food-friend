@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_svg_icon.dart';
 import '../../../pricing/domain/recipe_comparison.dart';
 
@@ -17,6 +18,7 @@ class HomeVsTakeoutCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final servingsLabel = comparison.servings == 1
         ? '1 porción'
         : '${comparison.servings} porciones';
@@ -25,35 +27,36 @@ class HomeVsTakeoutCard extends StatelessWidget {
       key: const ValueKey('recipe_home_vs_takeout_card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+        color: tokens.subtleCardSurface,
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
+        border: Border.all(color: tokens.subtleCardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              AppSvgIcon(
-                assetName: 'savings',
-                size: 18,
-                color: colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'En casa vs. pedir comida',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSurface,
+          Semantics(
+            header: true,
+            child: Row(
+              children: [
+                AppSvgIcon(
+                  assetName: 'savings',
+                  size: 18,
+                  color: colorScheme.primary,
+                ),
+                SizedBox(width: tokens.spaceSm),
+                Expanded(
+                  child: Text(
+                    'En casa vs. pedir comida',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: tokens.spaceMd),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -86,7 +89,7 @@ class HomeVsTakeoutCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: tokens.spaceMd),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,7 +146,7 @@ class HomeVsTakeoutCard extends StatelessWidget {
                 ),
               ),
               if (i < comparison.nutritionHighlights.length - 1)
-                const SizedBox(height: 4),
+                SizedBox(height: tokens.spaceXs),
             ],
           ],
         ],

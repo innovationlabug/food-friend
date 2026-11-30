@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/settings/settings_controller.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/adaptive_app_scaffold.dart';
 import '../../../core/widgets/app_navigation_drawer.dart';
 import '../../../core/widgets/app_svg_icon.dart';
 import '../../shopping_list/presentation/shopping_list_screen.dart';
@@ -238,6 +240,7 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return PopScope(
       canPop: _categoryStack.isEmpty,
@@ -251,12 +254,11 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
           Navigator.of(context).pop();
         }
       },
-      child: Scaffold(
-        drawer: AppNavigationDrawer(
-          currentDestination:
-              widget.isShoppingList ? null : AppDestination.addIngredients,
-          settingsSection: SettingsSection.ingredients,
-        ),
+      child: AdaptiveAppScaffold(
+        currentDestination:
+            widget.isShoppingList ? null : AppDestination.addIngredients,
+        settingsSection: SettingsSection.ingredients,
+        showBottomNavigation: false,
         appBar: AppBar(
           leadingWidth: appBarLeadingWidth(context),
           leading: const AppBarLeading(),
@@ -298,13 +300,13 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
         ),
         body: SafeArea(
           child: ResponsiveContainer(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(tokens.spaceLg),
             child: TabBarView(
               controller: _tabController,
               children: [
-                _buildSearchTab(theme, colorScheme),
-                _buildCategoriesTab(theme, colorScheme),
-                if (_showPhotoTab()) _buildPhotoTab(theme, colorScheme),
+                _buildSearchTab(theme, colorScheme, tokens),
+                _buildCategoriesTab(theme, colorScheme, tokens),
+                if (_showPhotoTab()) _buildPhotoTab(theme, colorScheme, tokens),
               ],
             ),
           ),
@@ -313,159 +315,203 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
     );
   }
 
-  Widget _buildSearchTab(ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildSearchTab(
+    ThemeData theme,
+    ColorScheme colorScheme,
+    AppDesignTokens tokens,
+  ) {
     final query = _searchController.text.trim();
     final closest = query.isNotEmpty
         ? IngredientCatalog.instance.getClosestMatch(query)
         : null;
 
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _searchController,
-                  focusNode: _searchFocusNode,
-                  autofocus: true,
-                  textInputAction: TextInputAction.done,
-                  onEditingComplete: () {},
-                  onFieldSubmitted: (_) => _submitTextSearch(),
-                  decoration: InputDecoration(
-                    labelText: 'Nombre del ingrediente',
-                    hintText: 'Ej. Pechuga de pollo, Tomate, Frijol',
-                    prefixIcon: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: AppSvgIcon(
-                        assetName: 'search',
-                        size: 18,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: AppSvgIcon(
-                              assetName: 'close',
-                              size: 18,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            onPressed: () {
-                              _searchController.clear();
-                            },
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton.icon(
-                onPressed: _isSaving ? null : _submitTextSearch,
-                icon: _isSaving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : AppSvgIcon(
-                        assetName: 'check',
-                        size: 18,
-                        color: colorScheme.onPrimary,
-                      ),
-                label: const Text('Guardar'),
-              ),
-            ],
+    final searchField = TextFormField(
+      controller: _searchController,
+      focusNode: _searchFocusNode,
+      autofocus: true,
+      textInputAction: TextInputAction.done,
+      onEditingComplete: () {},
+      onFieldSubmitted: (_) => _submitTextSearch(),
+      decoration: InputDecoration(
+        labelText: 'Nombre del ingrediente',
+        hintText: 'Ej. Pechuga de pollo, Tomate, Frijol',
+        prefixIcon: Padding(
+          padding: const EdgeInsets.all(12),
+          child: AppSvgIcon(
+            assetName: 'search',
+            size: 18,
+            color: colorScheme.onSurfaceVariant,
           ),
-          if (_showEnterTip) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: colorScheme.primary.withValues(alpha: 0.3),
+        ),
+        suffixIcon: _searchController.text.isNotEmpty
+            ? IconButton(
+                tooltip: 'Limpiar búsqueda',
+                icon: AppSvgIcon(
+                  assetName: 'close',
+                  size: 18,
+                  color: colorScheme.onSurfaceVariant,
                 ),
-              ),
-              child: Row(
-                children: [
-                  AppSvgIcon(
-                    assetName: 'info',
-                    size: 20,
-                    color: colorScheme.onPrimaryContainer,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Consejo: Al presionar Enter se agregará automáticamente el primer ingrediente de la lista.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: AppSvgIcon(
-                      assetName: 'close',
-                      size: 18,
-                      color: colorScheme.onPrimaryContainer,
-                    ),
-                    tooltip: 'Cerrar consejo',
-                    onPressed: () {
-                      setState(() {
-                        _showEnterTip = false;
-                      });
-                    },
-                  ),
-                ],
-              ),
+                onPressed: () {
+                  _searchController.clear();
+                },
+              )
+            : null,
+      ),
+    );
+
+    final saveButton = FilledButton.icon(
+      onPressed: _isSaving ? null : _submitTextSearch,
+      icon: _isSaving
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : AppSvgIcon(
+              assetName: 'check',
+              size: 18,
+              color: colorScheme.onPrimary,
             ),
-          ],
-          const SizedBox(height: 16),
-          if (query.isNotEmpty) ...[
-            if (_suggestions.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  'Sugerencias:',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _suggestions.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (context, index) {
-                  final suggestion = _suggestions[index];
-                  return ListTile(
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    title: Text(
-                      suggestion,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    trailing: AppSvgIcon(
-                      assetName: 'plus',
-                      size: 20,
-                      color: colorScheme.primary,
-                    ),
-                    onTap: () => _selectAndAddIngredient(suggestion),
+      label: const Text('Guardar'),
+    );
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                  final stackVertically =
+                      constraints.maxWidth < 340 || textScale > 1.4;
+                  if (stackVertically) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        searchField,
+                        SizedBox(height: tokens.spaceSm),
+                        saveButton,
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: searchField),
+                      SizedBox(width: tokens.spaceSm),
+                      saveButton,
+                    ],
                   );
                 },
               ),
-            ] else ...[
-              Card(
+              AnimatedSwitcher(
+                duration: AppMotion.duration(context, AppMotion.fast),
+                child: _showEnterTip
+                    ? Padding(
+                        key: const ValueKey('enter_tip_banner'),
+                        padding: EdgeInsets.only(top: tokens.spaceMd),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: tokens.spaceMd,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: colorScheme.primary.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              AppSvgIcon(
+                                assetName: 'info',
+                                size: 20,
+                                color: colorScheme.onPrimaryContainer,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Consejo: Al presionar Enter se agregará automáticamente el primer ingrediente de la lista.',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: colorScheme.onPrimaryContainer,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                icon: AppSvgIcon(
+                                  assetName: 'close',
+                                  size: 18,
+                                  color: colorScheme.onPrimaryContainer,
+                                ),
+                                tooltip: 'Cerrar consejo',
+                                onPressed: () {
+                                  setState(() {
+                                    _showEnterTip = false;
+                                  });
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              SizedBox(height: tokens.spaceLg),
+              if (query.isNotEmpty && _suggestions.isNotEmpty)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: tokens.spaceSm),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Sugerencias:',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (query.isNotEmpty) ...[
+          if (_suggestions.isNotEmpty)
+            SliverList.separated(
+              itemCount: _suggestions.length,
+              separatorBuilder: (_, _) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final suggestion = _suggestions[index];
+                return ListTile(
+                  minTileHeight: 48,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: tokens.spaceSm,
+                    vertical: tokens.spaceXs,
+                  ),
+                  title: Text(
+                    suggestion,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  trailing: AppSvgIcon(
+                    assetName: 'plus',
+                    size: 20,
+                    color: colorScheme.primary,
+                  ),
+                  onTap: () => _selectAndAddIngredient(suggestion),
+                );
+              },
+            )
+          else
+            SliverToBoxAdapter(
+              child: Card(
                 color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(tokens.spaceLg),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -475,7 +521,7 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(height: tokens.spaceXs),
                       Text(
                         'Al presionar "Guardar", se aplicará la coincidencia más cercana: "${closest ?? query}".',
                         style: theme.textTheme.bodyMedium?.copyWith(
@@ -486,52 +532,63 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
                   ),
                 ),
               ),
-            ],
-          ] else ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                'Ingredientes sugeridos para agregar rápido:',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
             ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+        ] else
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                'Tomate',
-                'Cebolla blanca',
-                'Pechuga de pollo',
-                'Frijoles negros',
-                'Arroz blanco',
-                'Huevos',
-                'Limón',
-                'Aguacate',
-                'Ajo',
-                'Papas',
-              ].map((name) {
-                return ActionChip(
-                  label: Text(name),
-                  avatar: AppSvgIcon(
-                    assetName: 'plus',
-                    size: 14,
-                    color: colorScheme.primary,
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: tokens.spaceSm),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Ingredientes sugeridos para agregar rápido:',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
-                  onPressed: () => _selectAndAddIngredient(name),
-                );
-              }).toList(),
+                ),
+                Wrap(
+                  spacing: tokens.spaceSm,
+                  runSpacing: tokens.spaceSm,
+                  children: [
+                    'Tomate',
+                    'Cebolla blanca',
+                    'Pechuga de pollo',
+                    'Frijoles negros',
+                    'Arroz blanco',
+                    'Huevos',
+                    'Limón',
+                    'Aguacate',
+                    'Ajo',
+                    'Papas',
+                  ].map((name) {
+                    return ActionChip(
+                      label: Text(name),
+                      avatar: AppSvgIcon(
+                        assetName: 'plus',
+                        size: 14,
+                        color: colorScheme.primary,
+                      ),
+                      onPressed: () => _selectAndAddIngredient(name),
+                    );
+                  }).toList(),
+                ),
+              ],
             ),
-          ],
-        ],
-      ),
+          ),
+      ],
     );
   }
 
-  Widget _buildCategoriesTab(ThemeData theme, ColorScheme colorScheme) {
-    // Current category level
+  Widget _buildCategoriesTab(
+    ThemeData theme,
+    ColorScheme colorScheme,
+    AppDesignTokens tokens,
+  ) {
     final currentList = _categoryStack.isEmpty
         ? IngredientCatalog.instance.categories
         : _categoryStack.last.children;
@@ -541,7 +598,7 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
       children: [
         if (_categoryStack.isNotEmpty) ...[
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: EdgeInsets.only(bottom: tokens.spaceMd),
             child: Row(
               children: [
                 IconButton.filledTonal(
@@ -557,7 +614,7 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
                     });
                   },
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: tokens.spaceSm),
                 Expanded(
                   child: Text(
                     _categoryStack.map((n) => n.name).join(' > '),
@@ -565,6 +622,7 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
                       fontWeight: FontWeight.bold,
                       color: colorScheme.primary,
                     ),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -573,86 +631,100 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
           ),
         ] else ...[
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              'Selecciona una categoría de alimentos:',
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.bold,
+            padding: EdgeInsets.only(bottom: tokens.spaceMd),
+            child: Semantics(
+              header: true,
+              child: Text(
+                'Selecciona una categoría de alimentos:',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),
         ],
         Expanded(
-          child: ListView.separated(
-            itemCount: currentList.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final node = currentList[index];
-              if (node.isLeaf) {
-                // Selectable ingredient leaf
-                return ListTile(
-                  title: Text(
-                    node.name,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w500,
+          child: AnimatedSwitcher(
+            duration: AppMotion.duration(context, AppMotion.fast),
+            child: ListView.separated(
+              key: ValueKey('cat_depth_${_categoryStack.length}_${_categoryStack.isEmpty ? 'root' : _categoryStack.last.name}'),
+              itemCount: currentList.length,
+              separatorBuilder: (_, _) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final node = currentList[index];
+                if (node.isLeaf) {
+                  return ListTile(
+                    minTileHeight: 48,
+                    title: Text(
+                      node.name,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                  trailing: AppSvgIcon(
-                    assetName: 'plus',
-                    size: 20,
-                    color: colorScheme.primary,
-                  ),
-                  onTap: () => _selectAndAddIngredient(node.name),
-                );
-              } else {
-                // Intermediate category node
-                return ListTile(
-                  title: Text(
-                    node.name,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
+                    trailing: AppSvgIcon(
+                      assetName: 'plus',
+                      size: 20,
+                      color: colorScheme.primary,
                     ),
-                  ),
-                  trailing: AppSvgIcon(
-                    assetName: 'chevron_right',
-                    size: 20,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  onTap: () {
-                    setState(() {
-                      _categoryStack.add(node);
-                    });
-                  },
-                );
-              }
-            },
+                    onTap: () => _selectAndAddIngredient(node.name),
+                  );
+                } else {
+                  return ListTile(
+                    minTileHeight: 48,
+                    title: Text(
+                      node.name,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    trailing: AppSvgIcon(
+                      assetName: 'chevron_right',
+                      size: 20,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    onTap: () {
+                      setState(() {
+                        _categoryStack.add(node);
+                      });
+                    },
+                  );
+                }
+              },
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildPhotoTab(ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildPhotoTab(
+    ThemeData theme,
+    ColorScheme colorScheme,
+    AppDesignTokens tokens,
+  ) {
     final fridgeCard = Card(
       elevation: 0,
+      margin: EdgeInsets.zero,
       color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(tokens.radiusLg),
         side: BorderSide(color: colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: EdgeInsets.all(tokens.spaceMd),
                   decoration: BoxDecoration(
                     color: colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(tokens.radiusMd),
                   ),
                   child: AppSvgIcon(
                     assetName: 'fridge',
@@ -660,7 +732,7 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
                     size: 28,
                   ),
                 ),
-                const SizedBox(width: 16),
+                SizedBox(width: tokens.spaceLg),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -671,7 +743,7 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(height: tokens.spaceXs),
                       Text(
                         'Detecta automáticamente los alimentos y productos en tu refrigerador o despensa a partir de una foto.',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -683,7 +755,7 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: tokens.spaceLg),
             FilledButton.icon(
               onPressed: () {
                 FridgeScannerScreen.navigate(
@@ -706,23 +778,26 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
 
     final receiptCard = Card(
       elevation: 0,
+      margin: EdgeInsets.zero,
       color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(tokens.radiusLg),
         side: BorderSide(color: colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: EdgeInsets.all(tokens.spaceMd),
                   decoration: BoxDecoration(
                     color: colorScheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(tokens.radiusMd),
                   ),
                   child: AppSvgIcon(
                     assetName: 'receipt',
@@ -730,7 +805,7 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
                     size: 28,
                   ),
                 ),
-                const SizedBox(width: 16),
+                SizedBox(width: tokens.spaceLg),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -741,7 +816,7 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(height: tokens.spaceXs),
                       Text(
                         'Extrae alimentos comprados y montos en Quetzales desde una fotografía de tu ticket o factura de supermercado.',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -753,7 +828,7 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: tokens.spaceLg),
             FilledButton.icon(
               onPressed: () {
                 ReceiptScannerScreen.navigate(
@@ -781,26 +856,11 @@ class _AddIngredientScreenState extends State<AddIngredientScreen>
     ];
 
     return SingleChildScrollView(
-      child: context.isDesktop && cards.length == 2
-          ? IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: cards[0]),
-                  const SizedBox(width: 16),
-                  Expanded(child: cards[1]),
-                ],
-              ),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (int i = 0; i < cards.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 16),
-                  cards[i],
-                ],
-              ],
-            ),
+      child: AdaptiveCardGrid(
+        itemCount: cards.length,
+        spacing: tokens.spaceLg,
+        itemBuilder: (_, index) => cards[index],
+      ),
     );
   }
 }

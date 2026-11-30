@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/settings/settings_controller.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/theme_controller.dart';
+import '../../../core/widgets/adaptive_app_scaffold.dart';
 import '../../../core/widgets/app_navigation_drawer.dart';
 import '../../../core/widgets/app_svg_icon.dart';
 
@@ -51,10 +53,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      drawer: const AppNavigationDrawer(
-        isSettingsScreen: true,
-      ),
+    final tokens = context.tokens;
+
+    return AdaptiveAppScaffold(
+      isSettingsScreen: true,
+      settingsSection: widget.initialSection,
       appBar: AppBar(
         leadingWidth: appBarLeadingWidth(context),
         leading: const AppBarLeading(),
@@ -62,7 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       body: SafeArea(
         child: ResponsiveContainer(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(tokens.spaceLg),
           child: ListenableBuilder(
             listenable: Listenable.merge([_controller, ThemeController.instance]),
             builder: (context, _) {
@@ -70,12 +73,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   widget.initialSection == SettingsSection.ingredients
                       ? [
                           _buildIngredientsSection(context),
-                          const SizedBox(height: 20),
+                          SizedBox(height: tokens.spaceLg + 4),
                           _buildExperienceAndFeaturesSection(context),
                         ]
                       : [
                           _buildExperienceAndFeaturesSection(context),
-                          const SizedBox(height: 20),
+                          SizedBox(height: tokens.spaceLg + 4),
                           _buildIngredientsSection(context),
                         ];
 
@@ -84,9 +87,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     ...orderedSections,
-                    const SizedBox(height: 20),
+                    SizedBox(height: tokens.spaceLg + 4),
                     _buildAppearanceSection(context),
-                    const SizedBox(height: 16),
+                    SizedBox(height: tokens.spaceLg),
                   ],
                 ),
               );
@@ -104,27 +107,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Row(
-        children: [
-          AppSvgIcon(
-            assetName: iconName,
-            size: 18,
-            color: colorScheme.primary,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: colorScheme.onSurface,
+    return Semantics(
+      header: true,
+      child: Padding(
+        padding: EdgeInsets.only(left: tokens.spaceXs, bottom: tokens.spaceSm),
+        child: Row(
+          children: [
+            AppSvgIcon(
+              assetName: iconName,
+              size: 18,
+              color: colorScheme.primary,
+            ),
+            SizedBox(width: tokens.spaceSm),
+            Expanded(
+              child: Text(
+                title,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: colorScheme.onSurface,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -132,6 +139,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildExperienceAndFeaturesSection(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final activeMode = _controller.experienceMode;
 
     return Column(
@@ -145,7 +153,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Card(
           margin: EdgeInsets.zero,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(tokens.spaceLg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -155,14 +163,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: tokens.spaceXs),
                 Text(
                   activeMode.description,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: tokens.spaceMd),
                 SegmentedButton<ExperienceMode>(
                   showSelectedIcon: false,
                   segments: const [
@@ -190,11 +198,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        for (int i = 0; i < FeatureCategory.values.length; i++) ...[
-          if (i > 0) const SizedBox(height: 12),
-          _buildFeatureCategoryCard(context, FeatureCategory.values[i]),
-        ],
+        SizedBox(height: tokens.spaceMd),
+        AdaptiveCardGrid(
+          itemCount: FeatureCategory.values.length,
+          twoColumnMinWidth: 820,
+          equalizeRowHeight: false,
+          spacing: tokens.spaceMd,
+          itemBuilder: (context, index) => _buildFeatureCategoryCard(
+            context,
+            FeatureCategory.values[index],
+          ),
+        ),
       ],
     );
   }
@@ -205,14 +219,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final features = category.features;
     final hasMasterSwitch = features.length > 1;
     final enabledCount =
         features.where((f) => _controller.isFeatureEnabled(f)).length;
     final allEnabled = _controller.isCategoryEnabled(category);
 
-    final leadingBadge = Container(
-      padding: const EdgeInsets.all(8),
+    final leadingBadge = AnimatedContainer(
+      duration: AppMotion.duration(context, AppMotion.fast),
+      padding: EdgeInsets.all(tokens.spaceSm),
       decoration: BoxDecoration(
         color: allEnabled
             ? colorScheme.primaryContainer
@@ -262,10 +278,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+        borderRadius: BorderRadius.circular(tokens.radiusLg),
+        side: BorderSide(color: tokens.subtleCardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -342,6 +356,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildIngredientsSection(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -373,7 +388,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.all(tokens.spaceLg),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -388,7 +403,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             color: colorScheme.primary,
                           ),
                         ),
-                        const SizedBox(width: 16),
+                        SizedBox(width: tokens.spaceLg),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,7 +424,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: tokens.spaceMd),
                     Align(
                       alignment: Alignment.centerRight,
                       child: OutlinedButton.icon(
@@ -435,6 +450,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildAppearanceSection(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final currentMode = ThemeController.instance.themeMode;
 
     return Column(
@@ -448,7 +464,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Card(
           margin: EdgeInsets.zero,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(tokens.spaceLg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -456,14 +472,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'Tema de la aplicación',
                   style: theme.textTheme.bodyLarge,
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: tokens.spaceXs),
                 Text(
                   'Elige entre tema claro u oscuro.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: tokens.spaceMd),
                 SegmentedButton<ThemeMode>(
                   showSelectedIcon: false,
                   segments: const [

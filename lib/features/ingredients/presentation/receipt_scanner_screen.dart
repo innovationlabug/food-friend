@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/settings/settings_controller.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/adaptive_app_scaffold.dart';
 import '../../../core/widgets/app_navigation_drawer.dart';
 import '../../../core/widgets/app_svg_icon.dart';
 import '../../pricing/data/ingredient_price_storage_service.dart';
@@ -11,6 +13,7 @@ import '../data/receipt_parser_service.dart';
 import '../domain/ingredient.dart';
 import '../domain/receipt_food_item.dart';
 import 'widgets/scan_confidence_badge.dart';
+import 'widgets/scanner_shared_widgets.dart';
 
 /// Screen allowing the user to photograph or upload a supermarket receipt
 /// to automatically extract food items and populate their pantry (US-3.4).
@@ -233,12 +236,12 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final selectedCount = _items.where((it) => it.isSelected).length;
 
-    return Scaffold(
-      drawer: const AppNavigationDrawer(
-        settingsSection: SettingsSection.ingredients,
-      ),
+    return AdaptiveAppScaffold(
+      settingsSection: SettingsSection.ingredients,
+      showBottomNavigation: false,
       appBar: AppBar(
         leadingWidth: appBarLeadingWidth(context),
         leading: const AppBarLeading(),
@@ -249,119 +252,161 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
       ),
       body: SafeArea(
         child: ResponsiveContainer(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(tokens.spaceLg),
           child: _isLoading
-              ? _buildLoadingState(theme, colorScheme)
+              ? const ScannerLoadingView(
+                  title: 'Digitalizando recibo de supermercado...',
+                  subtitle:
+                      'Interpretando abreviaturas de supermercado y extrayendo precios en Quetzales (Q).',
+                )
               : _errorMessage != null
-                  ? _buildErrorState(theme, colorScheme)
+                  ? ScannerErrorView(
+                      iconName: 'receipt',
+                      title: 'No se pudo procesar el recibo',
+                      message: _errorMessage ?? '',
+                      onRetry: () {
+                        if (_imageBytes != null) {
+                          _processImage(_imageBytes!);
+                        } else {
+                          setState(() {
+                            _errorMessage = null;
+                          });
+                        }
+                      },
+                      onManualEntry: () => Navigator.of(context).pop(),
+                    )
                   : _items.isNotEmpty
-                      ? _buildResultsState(theme, colorScheme, selectedCount)
-                      : _buildInitialPromptState(theme, colorScheme),
+                      ? _buildResultsState(theme, colorScheme, tokens)
+                      : _buildInitialPromptState(theme, colorScheme, tokens),
         ),
       ),
       bottomNavigationBar: (!_isLoading && _items.isNotEmpty)
-          ? _buildBottomBar(theme, colorScheme, selectedCount)
+          ? ScannerBottomConfirmBar(
+              selectedCount: selectedCount,
+              onConfirm: _confirmSelected,
+            )
           : null,
     );
   }
 
-  Widget _buildLoadingState(ThemeData theme, ColorScheme colorScheme) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircularProgressIndicator(
-              color: colorScheme.primary,
-              strokeWidth: 3,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Digitalizando recibo de supermercado...',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Interpretando abreviaturas de supermercado y extrayendo precios en Quetzales (Q).',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildErrorState(ThemeData theme, ColorScheme colorScheme) {
-    return Center(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
+  Widget _buildInitialPromptState(
+    ThemeData theme,
+    ColorScheme colorScheme,
+    AppDesignTokens tokens,
+  ) {
+    return SingleChildScrollView(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Breakpoints.maxFocusedWidth),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppSvgIcon(
-                assetName: 'receipt',
-                size: 64,
-                color: colorScheme.error,
+              Card(
+                elevation: 0,
+                color: colorScheme.surfaceContainerHighest,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(tokens.radiusLg),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      AppSvgIcon(
+                        assetName: 'receipt',
+                        size: 56,
+                        color: colorScheme.primary,
+                      ),
+                      SizedBox(height: tokens.spaceMd),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Extraer alimentos de factura / ticket',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      SizedBox(height: tokens.spaceSm),
+                      Text(
+                        'Toma una foto clara de tu recibo de supermercado para agregar automáticamente los alimentos comprados ignorando artículos de limpieza.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: tokens.spaceXl),
+              FilledButton.icon(
+                onPressed: () => _pickImage(ImageSource.camera),
+                icon: AppSvgIcon(
+                  assetName: 'camera',
+                  size: 18,
+                  color: colorScheme.onPrimary,
+                ),
+                label: const Text('Tomar foto del recibo'),
+              ),
+              SizedBox(height: tokens.spaceMd),
+              OutlinedButton.icon(
+                onPressed: () => _pickImage(ImageSource.gallery),
+                icon: AppSvgIcon(
+                  assetName: 'image',
+                  size: 18,
+                  color: colorScheme.primary,
+                ),
+                label: const Text('Elegir foto del recibo de la galería'),
+              ),
+              SizedBox(height: tokens.spaceXl),
+              const Divider(),
+              SizedBox(height: tokens.spaceMd),
               Text(
-                'No se pudo procesar el recibo',
-                style: theme.textTheme.titleLarge?.copyWith(
+                'O prueba con un recibo de ejemplo:',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.bold,
                 ),
-                textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 12),
-              Text(
-                _errorMessage ?? '',
-                style: theme.textTheme.bodyMedium?.copyWith(
+              SizedBox(height: tokens.spaceMd),
+              ListTile(
+                minTileHeight: 48,
+                leading: AppSvgIcon(
+                  assetName: 'receipt',
+                  size: 22,
                   color: colorScheme.onSurfaceVariant,
                 ),
-                textAlign: TextAlign.center,
+                title: const Text('Recibo Despensa / Multiproducto'),
+                subtitle: const Text(
+                  'Arroz, frijol, fideos, embutidos y artículos del hogar',
+                ),
+                trailing: AppSvgIcon(
+                  assetName: 'chevron_right',
+                  size: 20,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                onTap: () => _loadSamplePhoto(
+                  'assets/samples/receipt/sample02.jpg',
+                ),
               ),
-              const SizedBox(height: 24),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                alignment: WrapAlignment.center,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      if (_imageBytes != null) {
-                        _processImage(_imageBytes!);
-                      } else {
-                        setState(() {
-                          _errorMessage = null;
-                        });
-                      }
-                    },
-                    icon: AppSvgIcon(
-                      assetName: 'refresh',
-                      size: 18,
-                      color: colorScheme.primary,
-                    ),
-                    label: const Text('Reintentar'),
-                  ),
-                  FilledButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                    icon: AppSvgIcon(
-                      assetName: 'edit',
-                      size: 18,
-                      color: colorScheme.onPrimary,
-                    ),
-                    label: const Text('Ingresar manualmente'),
-                  ),
-                ],
+              ListTile(
+                minTileHeight: 48,
+                leading: AppSvgIcon(
+                  assetName: 'receipt',
+                  size: 22,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                title: const Text('Recibo Walmart'),
+                subtitle: const Text('Productos naturales y semillas'),
+                trailing: AppSvgIcon(
+                  assetName: 'chevron_right',
+                  size: 20,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                onTap: () => _loadSamplePhoto(
+                  'assets/samples/receipt/sample01.jpg',
+                ),
               ),
             ],
           ),
@@ -370,205 +415,100 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     );
   }
 
-  Widget _buildInitialPromptState(ThemeData theme, ColorScheme colorScheme) {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Card(
-            elevation: 0,
-            color: colorScheme.surfaceContainerHighest,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  AppSvgIcon(
-                    assetName: 'receipt',
-                    size: 56,
-                    color: colorScheme.primary,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Extraer alimentos de factura / ticket',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Toma una foto clara de tu recibo de supermercado para agregar automáticamente los alimentos comprados ignorando artículos de limpieza.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed: () => _pickImage(ImageSource.camera),
-            icon: AppSvgIcon(
-              assetName: 'camera',
-              size: 18,
-              color: colorScheme.onPrimary,
-            ),
-            label: const Text('Tomar foto del recibo'),
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () => _pickImage(ImageSource.gallery),
-            icon: AppSvgIcon(
-              assetName: 'image',
-              size: 18,
-              color: colorScheme.primary,
-            ),
-            label: const Text('Elegir foto del recibo de la galería'),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
-          ),
-          const SizedBox(height: 24),
-          const Divider(),
-          const SizedBox(height: 12),
-          Text(
-            'O prueba con un recibo de ejemplo:',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 12),
-          ListTile(
-            leading: AppSvgIcon(
-              assetName: 'receipt',
-              size: 22,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            title: const Text('Recibo Despensa / Multiproducto'),
-            subtitle: const Text('Arroz, frijol, fideos, embutidos y artículos del hogar'),
-            trailing: AppSvgIcon(
-              assetName: 'chevron_right',
-              size: 20,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            onTap: () => _loadSamplePhoto(
-              'assets/samples/receipt/sample02.jpg',
-            ),
-          ),
-          ListTile(
-            leading: AppSvgIcon(
-              assetName: 'receipt',
-              size: 22,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            title: const Text('Recibo Walmart'),
-            subtitle: const Text('Productos naturales y semillas'),
-            trailing: AppSvgIcon(
-              assetName: 'chevron_right',
-              size: 20,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            onTap: () => _loadSamplePhoto(
-              'assets/samples/receipt/sample01.jpg',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildResultsState(
     ThemeData theme,
     ColorScheme colorScheme,
-    int selectedCount,
+    AppDesignTokens tokens,
   ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return CustomScrollView(
+      slivers: [
         if (_supermarket != null || _totalAlimentosGtq != null)
-          Card(
-            elevation: 0,
-            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: colorScheme.outlineVariant),
-            ),
+          SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  AppSvgIcon(
-                    assetName: 'store',
-                    color: colorScheme.primary,
-                    size: 28,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _supermarket ?? 'Supermercado',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        if (_totalAlimentosGtq != null)
-                          Text(
-                            'Alimentos: Q ${_totalAlimentosGtq!.toStringAsFixed(2)}${_totalFacturaGtq != null ? " (Total factura: Q ${_totalFacturaGtq!.toStringAsFixed(2)})" : ""}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
+              padding: EdgeInsets.only(bottom: tokens.spaceMd),
+              child: Card(
+                elevation: 0,
+                color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(tokens.radiusMd),
+                  side: BorderSide(color: colorScheme.outlineVariant),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(tokens.spaceMd),
+                  child: Row(
+                    children: [
+                      AppSvgIcon(
+                        assetName: 'store',
+                        color: colorScheme.primary,
+                        size: 28,
+                      ),
+                      SizedBox(width: tokens.spaceMd),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _supermarket ?? 'Supermercado',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
+                            if (_totalAlimentosGtq != null)
+                              Text(
+                                'Alimentos: Q ${_totalAlimentosGtq!.toStringAsFixed(2)}${_totalFacturaGtq != null ? " (Total factura: Q ${_totalFacturaGtq!.toStringAsFixed(2)})" : ""}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Alimentos detectados (${_items.length})',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            Row(
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: tokens.spaceXs),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                TextButton(
-                  onPressed: _selectAll,
-                  child: const Text('Todos'),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Alimentos detectados (${_items.length})',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
-                TextButton(
-                  onPressed: _deselectAll,
-                  child: const Text('Ninguno'),
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: _selectAll,
+                      child: const Text('Todos'),
+                    ),
+                    TextButton(
+                      onPressed: _deselectAll,
+                      child: const Text('Ninguno'),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
-        const SizedBox(height: 4),
-        Expanded(
-          child: ListView.separated(
-            itemCount: _items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final item = _items[index];
-              return _buildItemCard(theme, colorScheme, item, index);
-            },
+        SliverAdaptiveCardGrid(
+          itemCount: _items.length,
+          spacing: tokens.spaceSm,
+          itemBuilder: (context, index) => _buildItemCard(
+            theme,
+            colorScheme,
+            tokens,
+            _items[index],
+            index,
           ),
         ),
       ],
@@ -578,108 +518,93 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   Widget _buildItemCard(
     ThemeData theme,
     ColorScheme colorScheme,
+    AppDesignTokens tokens,
     ReceiptFoodItem item,
     int index,
   ) {
-    return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: item.isSelected
-              ? colorScheme.primary
-              : colorScheme.outlineVariant,
-          width: item.isSelected ? 1.5 : 1,
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => _toggleItem(index),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Checkbox(
-                value: item.isSelected,
-                onChanged: (_) => _toggleItem(index),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.standardIngredient,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${item.rawName}${item.unitCount > 1 ? " (${item.unitCount} unidades)" : ""}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (item.formattedPrice != null || !item.isHighConfidence) ...[
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (item.formattedPrice != null)
-                      Text(
-                        item.formattedPrice!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: colorScheme.primary,
-                        ),
-                      ),
-                    if (!item.isHighConfidence) ...[
-                      if (item.formattedPrice != null) const SizedBox(height: 2),
-                      ScanConfidenceBadge(
-                        confidence: item.confidence,
-                        compact: true,
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ],
+    final subtitle =
+        '${item.rawName}${item.unitCount > 1 ? " (${item.unitCount} unidades)" : ""}';
+
+    return Semantics(
+      button: true,
+      checked: item.isSelected,
+      label:
+          '${item.standardIngredient}, $subtitle${item.formattedPrice != null ? ", ${item.formattedPrice}" : ""}',
+      child: Card(
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
+          side: BorderSide(
+            color: item.isSelected
+                ? colorScheme.primary
+                : colorScheme.outlineVariant,
+            width: item.isSelected ? 1.5 : 1,
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildBottomBar(
-    ThemeData theme,
-    ColorScheme colorScheme,
-    int selectedCount,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        border: Border(
-          top: BorderSide(color: colorScheme.outlineVariant),
-        ),
-      ),
-      child: FilledButton.icon(
-        onPressed: selectedCount > 0 ? _confirmSelected : null,
-        icon: AppSvgIcon(
-          assetName: 'check',
-          size: 18,
-          color: selectedCount > 0
-              ? colorScheme.onPrimary
-              : colorScheme.onSurface.withValues(alpha: 0.38),
-        ),
-        label: Text('Agregar seleccionados ($selectedCount)'),
-        style: FilledButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
+          onTap: () => _toggleItem(index),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                ExcludeSemantics(
+                  child: Checkbox(
+                    value: item.isSelected,
+                    onChanged: (_) => _toggleItem(index),
+                  ),
+                ),
+                SizedBox(width: tokens.spaceSm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        item.standardIngredient,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (item.formattedPrice != null || !item.isHighConfidence) ...[
+                  SizedBox(width: tokens.spaceSm),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (item.formattedPrice != null)
+                        Text(
+                          item.formattedPrice!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.primary,
+                          ),
+                        ),
+                      if (!item.isHighConfidence) ...[
+                        if (item.formattedPrice != null)
+                          const SizedBox(height: 2),
+                        ScanConfidenceBadge(
+                          confidence: item.confidence,
+                          compact: true,
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/settings/settings_controller.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/string_normalizer.dart';
+import '../../../core/widgets/adaptive_app_scaffold.dart';
 import '../../../core/widgets/app_navigation_drawer.dart';
 import '../../../core/widgets/app_svg_icon.dart';
 import '../../ingredients/data/ingredient_storage_service.dart';
@@ -479,17 +481,37 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
     }
   }
 
+  void _handleAdaptiveNavSelect(AppDestination target) {
+    if (target == AppDestination.availableIngredients) {
+      _tabController.animateTo(0);
+      return;
+    }
+    if (target == AppDestination.shoppingList) {
+      _tabController.animateTo(1);
+      return;
+    }
+    navigateToAppDestination(
+      context,
+      target,
+      currentDestination: _activeTabIndex == 0
+          ? AppDestination.availableIngredients
+          : AppDestination.shoppingList,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final isPantryTab = _activeTabIndex == 0;
+    final currentDest = isPantryTab
+        ? AppDestination.availableIngredients
+        : AppDestination.shoppingList;
 
-    return Scaffold(
-      drawer: AppNavigationDrawer(
-        currentDestination: isPantryTab
-            ? AppDestination.availableIngredients
-            : AppDestination.shoppingList,
-      ),
+    return AdaptiveAppScaffold(
+      currentDestination: currentDest,
+      showBottomNavigation: true,
+      onDestinationSelected: _handleAdaptiveNavSelect,
       appBar: AppBar(
         leadingWidth: appBarLeadingWidth(context),
         leading: const AppBarLeading(),
@@ -549,22 +571,32 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
       floatingActionButton: _buildFloatingActionButton(colorScheme, isPantryTab),
       body: SafeArea(
         child: ResponsiveContainer(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          child: _isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _ingredients.isEmpty
-                        ? _buildEmptyState(context)
-                        : _buildIngredientsView(context),
-                    _shoppingListItems.isEmpty
-                        ? (_suggestions.isEmpty
-                            ? _buildShoppingEmptyState(context)
-                            : _buildShoppingEmptyWithSuggestionsState(context))
-                        : _buildShoppingListView(context),
-                  ],
-                ),
+          padding: EdgeInsets.symmetric(
+            horizontal: tokens.spaceLg,
+            vertical: tokens.spaceLg,
+          ),
+          child: AnimatedSwitcher(
+            duration: AppMotion.duration(context, AppMotion.fast),
+            child: _isLoading
+                ? const Center(
+                    key: ValueKey('shopping_loading'),
+                    child: CircularProgressIndicator(),
+                  )
+                : TabBarView(
+                    key: const ValueKey('shopping_tabs'),
+                    controller: _tabController,
+                    children: [
+                      _ingredients.isEmpty
+                          ? _buildEmptyState(context)
+                          : _buildIngredientsView(context),
+                      _shoppingListItems.isEmpty
+                          ? (_suggestions.isEmpty
+                              ? _buildShoppingEmptyState(context)
+                              : _buildShoppingEmptyWithSuggestionsState(context))
+                          : _buildShoppingListView(context),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
@@ -600,52 +632,59 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
   Widget _buildEmptyState(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                shape: BoxShape.circle,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(tokens.spaceXl),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: EdgeInsets.all(tokens.spaceXl),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  shape: BoxShape.circle,
+                ),
+                child: AppSvgIcon(
+                  assetName: 'shopping_cart',
+                  size: 64,
+                  color: colorScheme.primary,
+                ),
               ),
-              child: AppSvgIcon(
-                assetName: 'shopping_cart',
-                size: 64,
-                color: colorScheme.primary,
+              SizedBox(height: tokens.spaceXl),
+              Semantics(
+                header: true,
+                child: Text(
+                  'No tienes ingredientes guardados',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'No tienes ingredientes guardados',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
+              SizedBox(height: tokens.spaceSm),
+              Text(
+                'Agrega los ingredientes que tienes disponibles en casa.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Agrega los ingredientes que tienes disponibles en casa.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+              SizedBox(height: tokens.spaceXl),
+              FilledButton.icon(
+                onPressed: _openAddIngredientScreen,
+                icon: AppSvgIcon(
+                  assetName: 'plus',
+                  size: 18,
+                  color: colorScheme.onPrimary,
+                ),
+                label: const Text('Agregar ingrediente'),
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: _openAddIngredientScreen,
-              icon: AppSvgIcon(
-                assetName: 'plus',
-                size: 18,
-                color: colorScheme.onPrimary,
-              ),
-              label: const Text('Agregar ingrediente'),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -654,52 +693,59 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
   Widget _buildShoppingEmptyState(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                shape: BoxShape.circle,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(tokens.spaceXl),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: EdgeInsets.all(tokens.spaceXl),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  shape: BoxShape.circle,
+                ),
+                child: AppSvgIcon(
+                  assetName: 'shopping_cart',
+                  size: 64,
+                  color: colorScheme.primary,
+                ),
               ),
-              child: AppSvgIcon(
-                assetName: 'shopping_cart',
-                size: 64,
-                color: colorScheme.primary,
+              SizedBox(height: tokens.spaceXl),
+              Semantics(
+                header: true,
+                child: Text(
+                  'Tu lista de compras está vacía',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Tu lista de compras está vacía',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
+              SizedBox(height: tokens.spaceSm),
+              Text(
+                'Agrega los ingredientes que necesitas comprar en el supermercado.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Agrega los ingredientes que necesitas comprar en el supermercado.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+              SizedBox(height: tokens.spaceXl),
+              FilledButton.icon(
+                onPressed: _openAddShoppingItemScreen,
+                icon: AppSvgIcon(
+                  assetName: 'plus',
+                  size: 18,
+                  color: colorScheme.onPrimary,
+                ),
+                label: const Text('Agregar a lista de compras'),
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: _openAddShoppingItemScreen,
-              icon: AppSvgIcon(
-                assetName: 'plus',
-                size: 18,
-                color: colorScheme.onPrimary,
-              ),
-              label: const Text('Agregar a lista de compras'),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -708,6 +754,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
   Widget _buildShoppingEmptyWithSuggestionsState(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final settings = SettingsController.instance;
     final salesReport = settings.enableSupermarketDeals ? _salesReport : null;
 
@@ -718,7 +765,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
             report: salesReport,
             onTapViewDeals: _openSupermarketDeals,
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: tokens.spaceLg),
         ],
         Card(
           margin: EdgeInsets.zero,
@@ -727,7 +774,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
             child: Column(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(tokens.spaceLg),
                   decoration: BoxDecoration(
                     color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                     shape: BoxShape.circle,
@@ -739,12 +786,15 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text(
-                  'Tu lista de compras está vacía',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Tu lista de compras está vacía',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -754,7 +804,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: tokens.spaceLg),
                 FilledButton.icon(
                   onPressed: _openAddShoppingItemScreen,
                   icon: AppSvgIcon(
@@ -783,126 +833,135 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
   Widget _buildIngredientsView(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     final allSelected = _ingredients.isNotEmpty &&
         _selectedIngredientNames.length == _ingredients.length;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!context.isDesktop) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: 2, top: 2),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    'Ingredientes disponibles (${_ingredients.length})',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxWidth < 740;
+            if (isCompact) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            'Ingredientes disponibles (${_ingredients.length})',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: _openAddIngredientScreen,
+                        icon: AppSvgIcon(
+                          assetName: 'plus',
+                          size: 16,
+                          color: colorScheme.primary,
+                        ),
+                        label: const Text('Nuevo'),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${_selectedIngredientNames.length} de ${_ingredients.length} seleccionados',
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: tokens.spaceSm),
+                      TextButton(
+                        onPressed: _toggleSelectAll,
+                        child: Text(
+                          allSelected
+                              ? 'Deseleccionar todos'
+                              : 'Seleccionar todos',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            }
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'Ingredientes disponibles (${_ingredients.length})',
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                TextButton.icon(
-                  onPressed: _openAddIngredientScreen,
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                  ),
-                  icon: AppSvgIcon(
-                    assetName: 'plus',
-                    size: 16,
-                    color: colorScheme.primary,
-                  ),
-                  label: const Text('Nuevo'),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    '${_selectedIngredientNames.length} de ${_ingredients.length} seleccionados',
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                  SizedBox(width: tokens.spaceMd),
+                  Flexible(
+                    child: Text(
+                      '• ${_selectedIngredientNames.length} de ${_ingredients.length} seleccionados',
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: _toggleSelectAll,
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                  ),
-                  child: Text(allSelected ? 'Deseleccionar todos' : 'Seleccionar todos'),
-                ),
-              ],
-            ),
-          ),
-        ] else
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10, top: 2),
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    'Ingredientes disponibles (${_ingredients.length})',
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                  const Spacer(),
+                  TextButton(
+                    onPressed: _toggleSelectAll,
+                    child: Text(
+                      allSelected ? 'Deseleccionar todos' : 'Seleccionar todos',
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  '• ${_selectedIngredientNames.length} de ${_ingredients.length} seleccionados',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                  SizedBox(width: tokens.spaceXs),
+                  TextButton.icon(
+                    onPressed: _openAddIngredientScreen,
+                    icon: AppSvgIcon(
+                      assetName: 'plus',
+                      size: 16,
+                      color: colorScheme.primary,
+                    ),
+                    label: const Text('Nuevo'),
                   ),
-                ),
-                const Spacer(),
-                TextButton(
-                  onPressed: _toggleSelectAll,
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                  ),
-                  child: Text(allSelected ? 'Deseleccionar todos' : 'Seleccionar todos'),
-                ),
-                const SizedBox(width: 4),
-                TextButton.icon(
-                  onPressed: _openAddIngredientScreen,
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                  ),
-                  icon: AppSvgIcon(
-                    assetName: 'plus',
-                    size: 16,
-                    color: colorScheme.primary,
-                  ),
-                  label: const Text('Nuevo'),
-                ),
-              ],
-            ),
-          ),
+                ],
+              ),
+            );
+          },
+        ),
         Expanded(
-          child: _buildPairedList(
-            context,
-            itemCount: _ingredients.length,
-            itemBuilder: (context, index) =>
-                _buildIngredientCard(context, _ingredients[index]),
+          child: CustomScrollView(
+            slivers: [
+              SliverAdaptiveCardGrid(
+                itemCount: _ingredients.length,
+                spacing: tokens.spaceSm,
+                itemBuilder: (context, index) =>
+                    _buildIngredientCard(context, _ingredients[index]),
+              ),
+            ],
           ),
         ),
         if (_selectedIngredientNames.isNotEmpty) ...[
-          const SizedBox(height: 12),
+          SizedBox(height: tokens.spaceMd),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
@@ -923,154 +982,88 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
   Widget _buildShoppingListView(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final settings = SettingsController.instance;
     final salesReport = settings.enableSupermarketDeals ? _salesReport : null;
 
-    return ListView(
-      children: [
+    return CustomScrollView(
+      slivers: [
         if (salesReport != null && salesReport.hasMatches) ...[
-          SalesAlertBanner(
-            report: salesReport,
-            onTapViewDeals: _openSupermarketDeals,
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: tokens.spaceMd + 2),
+              child: SalesAlertBanner(
+                report: salesReport,
+                onTapViewDeals: _openSupermarketDeals,
+              ),
+            ),
           ),
-          const SizedBox(height: 14),
         ],
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10, top: 2),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  'Por comprar (${_shoppingListItems.length})',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10, top: 2),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Por comprar (${_shoppingListItems.length})',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              TextButton.icon(
-                onPressed: _openAddShoppingItemScreen,
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-                icon: AppSvgIcon(
-                  assetName: 'plus',
-                  size: 16,
-                  color: colorScheme.primary,
-                ),
-                label: const Text('Nuevo'),
-              ),
-            ],
-          ),
-        ),
-        _buildPairedItemsColumn(
-          context,
-          itemCount: _shoppingListItems.length,
-          itemBuilder: (context, index) =>
-              _buildShoppingListItemCard(context, _shoppingListItems[index]),
-        ),
-        if (settings.enableSmartShoppingSuggestions && _suggestions.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          SmartShoppingSuggestionsSection(
-            suggestions: _suggestions,
-            onAddIngredient: _addSuggestedIngredient,
-          ),
-        ],
-        if (settings.enableSupermarketDeals &&
-            salesReport != null &&
-            !salesReport.hasMatches) ...[
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: _openSupermarketDeals,
-            icon: AppSvgIcon(
-              assetName: 'store',
-              size: 18,
-              color: colorScheme.primary,
-            ),
-            label: const Text('Explorar ofertas del supermercado'),
-          ),
-        ],
-        const SizedBox(height: 16),
-      ],
-    );
-  }
-
-  Widget _buildPairedItemsColumn(
-    BuildContext context, {
-    required int itemCount,
-    required Widget Function(BuildContext context, int index) itemBuilder,
-  }) {
-    if (!context.isDesktop) {
-      return Column(
-        children: [
-          for (int i = 0; i < itemCount; i++) ...[
-            itemBuilder(context, i),
-            if (i < itemCount - 1) const SizedBox(height: 8),
-          ],
-        ],
-      );
-    }
-
-    final rowCount = (itemCount + 1) ~/ 2;
-    return Column(
-      children: [
-        for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) ...[
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: itemBuilder(context, rowIndex * 2)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: (rowIndex * 2 + 1) < itemCount
-                      ? itemBuilder(context, rowIndex * 2 + 1)
-                      : const SizedBox.shrink(),
+                TextButton.icon(
+                  onPressed: _openAddShoppingItemScreen,
+                  icon: AppSvgIcon(
+                    assetName: 'plus',
+                    size: 16,
+                    color: colorScheme.primary,
+                  ),
+                  label: const Text('Nuevo'),
                 ),
               ],
             ),
           ),
-          if (rowIndex < rowCount - 1) const SizedBox(height: 8),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildPairedList(
-    BuildContext context, {
-    required int itemCount,
-    required Widget Function(BuildContext context, int index) itemBuilder,
-  }) {
-    if (!context.isDesktop) {
-      return ListView.separated(
-        itemCount: itemCount,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: itemBuilder,
-      );
-    }
-
-    final rowCount = (itemCount + 1) ~/ 2;
-    return ListView.separated(
-      itemCount: rowCount,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (context, rowIndex) {
-        final firstIndex = rowIndex * 2;
-        final secondIndex = firstIndex + 1;
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: itemBuilder(context, firstIndex)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: secondIndex < itemCount
-                    ? itemBuilder(context, secondIndex)
-                    : const SizedBox.shrink(),
+        ),
+        SliverAdaptiveCardGrid(
+          itemCount: _shoppingListItems.length,
+          spacing: tokens.spaceSm,
+          itemBuilder: (context, index) =>
+              _buildShoppingListItemCard(context, _shoppingListItems[index]),
+        ),
+        if (settings.enableSmartShoppingSuggestions && _suggestions.isNotEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 20),
+              child: SmartShoppingSuggestionsSection(
+                suggestions: _suggestions,
+                onAddIngredient: _addSuggestedIngredient,
               ),
-            ],
+            ),
           ),
-        );
-      },
+        if (settings.enableSupermarketDeals &&
+            salesReport != null &&
+            !salesReport.hasMatches)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(top: tokens.spaceLg),
+              child: OutlinedButton.icon(
+                onPressed: _openSupermarketDeals,
+                icon: AppSvgIcon(
+                  assetName: 'store',
+                  size: 18,
+                  color: colorScheme.primary,
+                ),
+                label: const Text('Explorar ofertas del supermercado'),
+              ),
+            ),
+          ),
+        SliverToBoxAdapter(child: SizedBox(height: tokens.spaceLg)),
+      ],
     );
   }
 
@@ -1088,69 +1081,93 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
   Widget _buildIngredientCard(BuildContext context, Ingredient item) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final isSelected = _selectedIngredientNames.contains(item.name);
     final details = _formatItemDetails(item);
 
     return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => _toggleIngredientSelection(item.name),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          child: Row(
-            children: [
-              Checkbox(
-                value: isSelected,
-                onChanged: (_) => _toggleIngredientSelection(item.name),
-              ),
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              checked: isSelected,
+              label: details.isEmpty
+                  ? item.name
+                  : '${item.name}, ${details.join(', ')}',
+              excludeSemantics: true,
+              child: InkWell(
+                borderRadius: BorderRadius.horizontal(
+                  left: Radius.circular(tokens.radiusLg),
                 ),
-                child: AppSvgIcon(
-                  assetName: 'restaurant',
-                  size: 18,
-                  color: colorScheme.onPrimaryContainer,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      item.name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+                onTap: () => _toggleIngredientSelection(item.name),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+                  child: Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: Checkbox(
+                          value: isSelected,
+                          onChanged: (_) =>
+                              _toggleIngredientSelection(item.name),
+                        ),
                       ),
-                    ),
-                    if (details.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        details.join(' • '),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                      Container(
+                        padding: EdgeInsets.all(tokens.spaceSm),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: AppSvgIcon(
+                          assetName: 'restaurant',
+                          size: 18,
+                          color: colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                      SizedBox(width: tokens.spaceMd),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              item.name,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (details.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                details.join(' • '),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
               ),
-              IconButton(
-                tooltip: 'Eliminar ingrediente',
-                icon: AppSvgIcon(
-                  assetName: 'delete',
-                  size: 20,
-                  color: colorScheme.error,
-                ),
-                onPressed: () => _removeIngredient(item.name),
-              ),
-            ],
+            ),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: IconButton(
+              tooltip: 'Eliminar ingrediente',
+              icon: AppSvgIcon(
+                assetName: 'delete',
+                size: 20,
+                color: colorScheme.error,
+              ),
+              onPressed: () => _removeIngredient(item.name),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1158,6 +1175,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
   Widget _buildShoppingListItemCard(BuildContext context, Ingredient item) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final details = _formatItemDetails(item);
 
     return Card(
@@ -1167,7 +1185,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
           children: [
             const SizedBox(width: 4),
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: EdgeInsets.all(tokens.spaceSm),
               decoration: BoxDecoration(
                 color: colorScheme.secondaryContainer,
                 borderRadius: BorderRadius.circular(10),
@@ -1178,7 +1196,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
                 color: colorScheme.onSecondaryContainer,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: tokens.spaceMd),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1189,7 +1207,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (details.isNotEmpty) ...[
@@ -1199,7 +1217,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen>
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],

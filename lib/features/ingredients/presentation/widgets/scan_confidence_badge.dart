@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_tokens.dart';
 
 /// Compact badge shown only for uncertain scanned items (`medium` / `low`
 /// confidence) in photo and receipt scanners. High-confidence items render
@@ -13,7 +14,7 @@ class ScanConfidenceBadge extends StatelessWidget {
   /// Normalized confidence level (`'high'`, `'medium'`, or `'low'`).
   final String confidence;
 
-  /// Uses slightly tighter padding and font size (e.g., below price on receipts).
+  /// Uses slightly tighter padding when placed below price on receipts.
   final bool compact;
 
   @override
@@ -24,7 +25,7 @@ class ScanConfidenceBadge extends StatelessWidget {
     }
 
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final tokens = context.tokens;
 
     final isLow = normalized == 'low';
     final label = isLow ? 'Poco claro' : 'Por verificar';
@@ -32,27 +33,39 @@ class ScanConfidenceBadge extends StatelessWidget {
         ? 'No estamos seguros de este producto; verifica que sea correcto antes de agregarlo.'
         : 'La detección no es completamente segura; confirma si corresponde al ingrediente.';
 
-    final Color badgeColor = isLow
-        ? (isDark ? Colors.grey.shade400 : Colors.grey.shade700)
-        : (isDark ? Colors.amber.shade300 : Colors.amber.shade800);
+    final Color bgColor =
+        isLow ? tokens.neutralBadgeContainer : tokens.warningContainer;
+    final Color fgColor =
+        isLow ? tokens.neutralBadge : tokens.onWarningContainer;
 
-    return Tooltip(
-      message: tooltipMessage,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 6 : 8,
-          vertical: compact ? 2 : 3,
-        ),
-        decoration: BoxDecoration(
-          color: badgeColor.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(compact ? 6 : 8),
-        ),
-        child: Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: badgeColor,
-            fontWeight: FontWeight.bold,
-            fontSize: compact ? 10 : null,
+    return Semantics(
+      button: true,
+      label: '$label. Toca para ver detalles',
+      child: Focus(
+        child: Tooltip(
+          message: tooltipMessage,
+          triggerMode: TooltipTriggerMode.tap,
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 8 : 10,
+              vertical: compact ? 3 : 4,
+            ),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(
+                compact ? tokens.radiusSm - 2 : tokens.radiusSm,
+              ),
+              border: Border.all(
+                color: fgColor.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: fgColor,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ),
       ),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/settings/settings_controller.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/string_normalizer.dart';
+import '../../../core/widgets/adaptive_app_scaffold.dart';
 import '../../../core/widgets/app_navigation_drawer.dart';
 import '../../../core/widgets/app_svg_icon.dart';
 import '../../ingredients/data/ingredient_storage_service.dart';
@@ -50,7 +52,6 @@ class RecipeDetailScreen extends StatefulWidget {
     this.salesService,
   });
 
-  /// Factory constructor when navigating with a [RecipeSearchResult].
   factory RecipeDetailScreen.fromResult({
     Key? key,
     required RecipeSearchResult result,
@@ -83,7 +84,6 @@ class RecipeDetailScreen extends StatefulWidget {
   final Recipe recipe;
   final List<RecipeIngredient> matchedIngredients;
   final List<RecipeIngredient> missingIngredients;
-  /// IDs of recipes previously opened in this navigation branch to prevent loops.
   final List<String> previousRecipeIds;
   final RecipeGoalMatch goalMatch;
   final List<AvailabilityReplacement> availabilityReplacements;
@@ -241,9 +241,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     }
   }
 
-  /// Resolves available vs. missing ingredients against the saved pantry when
-  /// opened from screens without precomputed search match results (such as
-  /// recipe management or direct navigation).
   Future<void> _resolveIngredientsFromPantry() async {
     final stored = await _ingredientStorageService.getIngredients();
     if (!mounted) return;
@@ -503,6 +500,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final recipe = widget.recipe;
+    final tokens = context.tokens;
     final matchedIngredients = widget.matchedIngredients;
     final missingIngredients = widget.missingIngredients;
 
@@ -528,10 +526,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
               .toList();
     }
 
-    final isDesktop = context.isDesktop;
-
-    return Scaffold(
-      drawer: const AppNavigationDrawer(),
+    return AdaptiveAppScaffold(
+      showBottomNavigation: false,
+      showNavigationRail: false,
       appBar: AppBar(
         leadingWidth: appBarLeadingWidth(context),
         leading: const AppBarLeading(),
@@ -539,55 +536,68 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       ),
       body: SafeArea(
         child: ResponsiveContainer(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: tokens.spaceLg,
+          ),
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _buildHeader(context),
-                const SizedBox(height: 16),
+                SizedBox(height: tokens.spaceLg),
                 _buildMetadataRow(context),
                 if (SettingsController.instance.enableNutritionAndGoals &&
                     _goalMatch.hasMatch) ...[
-                  const SizedBox(height: 12),
+                  SizedBox(height: tokens.spaceMd),
                   _buildGoalAlignmentCard(context),
                 ],
-                const SizedBox(height: 16),
+                SizedBox(height: tokens.spaceLg),
                 _buildActionButtons(context),
                 if (SettingsController.instance.enableGtqPricing) ...[
-                  const SizedBox(height: 16),
+                  SizedBox(height: tokens.spaceLg),
                   HomeVsTakeoutCard(comparison: _homeVsTakeoutComparison),
                 ],
-                const SizedBox(height: 24),
-                if (isDesktop)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 5,
-                        child: _buildIngredientsSection(
+                SizedBox(height: tokens.spaceXl),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final useTwoColumns =
+                        constraints.maxWidth >= Breakpoints.desktop - 120;
+                    if (useTwoColumns) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 5,
+                            child: _buildIngredientsSection(
+                              context,
+                              matched: effectiveMatched,
+                              missing: effectiveMissing,
+                            ),
+                          ),
+                          const SizedBox(width: 28),
+                          Expanded(
+                            flex: 6,
+                            child: _buildInstructionsSection(context),
+                          ),
+                        ],
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildIngredientsSection(
                           context,
                           matched: effectiveMatched,
                           missing: effectiveMissing,
                         ),
-                      ),
-                      const SizedBox(width: 28),
-                      Expanded(
-                        flex: 6,
-                        child: _buildInstructionsSection(context),
-                      ),
-                    ],
-                  )
-                else ...[
-                  _buildIngredientsSection(
-                    context,
-                    matched: effectiveMatched,
-                    missing: effectiveMissing,
-                  ),
-                  const SizedBox(height: 24),
-                  _buildInstructionsSection(context),
-                ],
-                const SizedBox(height: 32),
+                        SizedBox(height: tokens.spaceXl),
+                        _buildInstructionsSection(context),
+                      ],
+                    );
+                  },
+                ),
+                SizedBox(height: tokens.spaceXxl),
               ],
             ),
           ),
@@ -599,20 +609,36 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   Widget _buildHeader(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final recipe = widget.recipe;
+
+    final titleWidget = Semantics(
+      header: true,
+      child: Text(
+        recipe.title,
+        style: theme.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.bold,
+          color: colorScheme.onSurface,
+        ),
+      ),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          recipe.title,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colorScheme.onSurface,
-          ),
-        ),
+        if (widget.previousRecipeIds.isEmpty)
+          Hero(
+            tag: 'recipe_title_${recipe.id}',
+            flightShuttleBuilder: (_, _, _, _, toHeroContext) => Material(
+              type: MaterialType.transparency,
+              child: toHeroContext.widget,
+            ),
+            child: titleWidget,
+          )
+        else
+          titleWidget,
         if (recipe.description != null && recipe.description!.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          SizedBox(height: tokens.spaceSm),
           Text(
             recipe.description!,
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -626,8 +652,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }
 
   Widget _buildMetadataRow(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final recipe = widget.recipe;
 
     final items = <Widget>[];
@@ -665,14 +691,17 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.symmetric(
+        horizontal: tokens.spaceLg,
+        vertical: tokens.spaceMd,
+      ),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
       ),
       child: Wrap(
-        spacing: 16,
-        runSpacing: 8,
+        spacing: tokens.spaceLg,
+        runSpacing: tokens.spaceSm,
         children: items,
       ),
     );
@@ -681,13 +710,14 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   Widget _buildGoalAlignmentCard(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return Container(
       key: const ValueKey('recipe_goal_alignment_card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: colorScheme.primaryContainer.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
         border: Border.all(
           color: colorScheme.primary.withValues(alpha: 0.25),
         ),
@@ -695,26 +725,29 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              AppSvgIcon(
-                assetName: 'nutrition',
-                size: 18,
-                color: colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Alineado con tus metas de salud',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSurface,
+          Semantics(
+            header: true,
+            child: Row(
+              children: [
+                AppSvgIcon(
+                  assetName: 'nutrition',
+                  size: 18,
+                  color: colorScheme.primary,
+                ),
+                SizedBox(width: tokens.spaceSm),
+                Expanded(
+                  child: Text(
+                    'Alineado con tus metas de salud',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: tokens.spaceSm),
           for (int i = 0; i < _goalMatch.reasons.length; i++) ...[
             Text(
               _goalMatch.reasons[i].message,
@@ -756,17 +789,18 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
 
   Widget _buildActionButtons(BuildContext context) {
     final recipe = widget.recipe;
+    final tokens = context.tokens;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildCookedButton(context),
         if (recipe.hasVariations) ...[
-          const SizedBox(height: 12),
+          SizedBox(height: tokens.spaceMd),
           _buildVariationsButton(context),
         ],
         if (SettingsController.instance.enableRecipeManagement) ...[
-          const SizedBox(height: 16),
+          SizedBox(height: tokens.spaceLg),
           _buildPreferencesSection(context),
         ],
       ],
@@ -774,20 +808,18 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }
 
   Widget _buildPreferencesSection(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
+        color: tokens.subtleCardSurface,
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
+        border: Border.all(color: tokens.subtleCardBorder),
       ),
       child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: tokens.spaceSm,
+        runSpacing: tokens.spaceSm,
         children: [
           for (final pref in [
             RecipePreference.favorite,
@@ -834,10 +866,12 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
         color: isSelected ? activeColor : colorScheme.onSurface,
       ),
-      selectedColor: activeColor.withValues(alpha: 0.15),
+      selectedColor: activeColor.withValues(alpha: 0.14),
       backgroundColor: colorScheme.surface,
       side: BorderSide(
-        color: isSelected ? activeColor : colorScheme.outlineVariant.withValues(alpha: 0.6),
+        color: isSelected
+            ? activeColor
+            : colorScheme.outlineVariant.withValues(alpha: 0.6),
         width: isSelected ? 1.5 : 1.0,
       ),
       onSelected: (_) => _handlePreferenceToggle(preference),
@@ -932,6 +966,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   void _showVariationsSheet(BuildContext rootContext) {
     final theme = Theme.of(rootContext);
     final colorScheme = theme.colorScheme;
+    final tokens = rootContext.tokens;
     final dataset = LocalRecipeDataset.instance;
     final recipe = widget.recipe;
     final previousRecipeIds = widget.previousRecipeIds;
@@ -940,199 +975,241 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       context: rootContext,
       isScrollControlled: true,
       backgroundColor: colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      constraints: const BoxConstraints(maxWidth: 600),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(tokens.radiusSheet),
+        ),
       ),
       builder: (bottomSheetContext) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.6,
-          minChildSize: 0.4,
-          maxChildSize: 0.9,
-          expand: false,
-          builder: (sheetContext, scrollController) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        color: colorScheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      AppSvgIcon(
-                        assetName: 'restaurant',
-                        size: 20,
-                        color: colorScheme.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Variaciones de la receta',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
+        return SafeArea(
+          top: false,
+          child: DraggableScrollableSheet(
+            initialChildSize: 0.6,
+            minChildSize: 0.4,
+            maxChildSize: 0.9,
+            expand: false,
+            builder: (sheetContext, scrollController) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: colorScheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Cambia 1 o 2 ingredientes para disfrutar un plato diferente:',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: ListView.separated(
-                      controller: scrollController,
-                      itemCount: recipe.variations.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final variation = recipe.variations[index];
-                        final linkedRecipe = dataset.getRecipeById(variation.recipeId);
-
-                        return Card(
-                          elevation: 0,
-                          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            side: BorderSide(
-                              color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-                            ),
+                    Semantics(
+                      header: true,
+                      child: Row(
+                        children: [
+                          AppSvgIcon(
+                            assetName: 'restaurant',
+                            size: 20,
+                            color: colorScheme.primary,
                           ),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: linkedRecipe == null
-                                ? null
-                                : () {
-                                    if (previousRecipeIds.contains(linkedRecipe.id)) {
-                                      // Already in the navigation stack: pop back to the existing route instance!
-                                      Navigator.popUntil(
-                                        rootContext,
-                                        (route) =>
-                                            route.settings.name == 'recipe_${linkedRecipe.id}' ||
-                                            (route.isFirst && previousRecipeIds.first == linkedRecipe.id),
-                                      );
-                                    } else {
-                                      Navigator.pop(bottomSheetContext);
-
-                                      if (previousRecipeIds.isNotEmpty) {
-                                        // Already exploring a variation: replace current variation to avoid endless stack
-                                        Navigator.pushReplacement(
-                                          rootContext,
-                                          MaterialPageRoute(
-                                            settings: RouteSettings(name: 'recipe_${linkedRecipe.id}'),
-                                            builder: (_) => RecipeDetailScreen(
-                                              recipe: linkedRecipe,
-                                              previousRecipeIds: previousRecipeIds,
-                                              historyService: _historyService,
-                                              shoppingListService: _shoppingListService,
-                                              ingredientStorageService: _ingredientStorageService,
-                                              healthGoalStorageService: _healthGoalStorageService,
-                                              priceStorageService: _priceStorageService,
-                                              salesService: _salesService,
-                                            ),
-                                          ),
-                                        );
-                                      } else {
-                                        // First variation from the initial recipe: push with route name
-                                        Navigator.push(
-                                          rootContext,
-                                          MaterialPageRoute(
-                                            settings: RouteSettings(name: 'recipe_${linkedRecipe.id}'),
-                                            builder: (_) => RecipeDetailScreen(
-                                              recipe: linkedRecipe,
-                                              previousRecipeIds: [recipe.id],
-                                              historyService: _historyService,
-                                              shoppingListService: _shoppingListService,
-                                              ingredientStorageService: _ingredientStorageService,
-                                              healthGoalStorageService: _healthGoalStorageService,
-                                              priceStorageService: _priceStorageService,
-                                              salesService: _salesService,
-                                            ),
-                                          ),
-                                        );
-                                      }
-                                    }
-                                  },
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          variation.title,
-                                          style: theme.textTheme.titleSmall?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            color: colorScheme.onSurface,
-                                          ),
-                                        ),
-                                      ),
-                                      AppSvgIcon(
-                                        assetName: 'chevron_right',
-                                        size: 20,
-                                        color: colorScheme.primary,
-                                      ),
-                                    ],
-                                  ),
-                                  if (variation.description != null) ...[
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      variation.description!,
-                                      style: theme.textTheme.bodyMedium?.copyWith(
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                  if (variation.swappedIngredients.isNotEmpty) ...[
-                                    const SizedBox(height: 8),
-                                    Wrap(
-                                      spacing: 6,
-                                      runSpacing: 4,
-                                      children: variation.swappedIngredients.map((item) {
-                                        return Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 3,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: colorScheme.primaryContainer.withValues(alpha: 0.4),
-                                            borderRadius: BorderRadius.circular(6),
-                                          ),
-                                          child: Text(
-                                            item,
-                                            style: theme.textTheme.labelSmall?.copyWith(
-                                              fontWeight: FontWeight.w600,
-                                              color: colorScheme.onPrimaryContainer,
-                                            ),
-                                          ),
-                                        );
-                                      }).toList(),
-                                    ),
-                                  ],
-                                ],
+                          SizedBox(width: tokens.spaceSm),
+                          Expanded(
+                            child: Text(
+                              'Variaciones de la receta',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
-                        );
-                      },
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
+                    const SizedBox(height: 6),
+                    Text(
+                      'Cambia 1 o 2 ingredientes para disfrutar un plato diferente:',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    SizedBox(height: tokens.spaceLg),
+                    Expanded(
+                      child: ListView.separated(
+                        controller: scrollController,
+                        itemCount: recipe.variations.length,
+                        separatorBuilder: (_, _) =>
+                            SizedBox(height: tokens.spaceMd),
+                        itemBuilder: (context, index) {
+                          final variation = recipe.variations[index];
+                          final linkedRecipe =
+                              dataset.getRecipeById(variation.recipeId);
+
+                          return Card(
+                            elevation: 0,
+                            color: tokens.subtleCardSurface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(tokens.radiusMd),
+                              side: BorderSide(color: tokens.subtleCardBorder),
+                            ),
+                            child: InkWell(
+                              borderRadius:
+                                  BorderRadius.circular(tokens.radiusMd),
+                              onTap: linkedRecipe == null
+                                  ? null
+                                  : () {
+                                      if (previousRecipeIds
+                                          .contains(linkedRecipe.id)) {
+                                        Navigator.popUntil(
+                                          rootContext,
+                                          (route) =>
+                                              route.settings.name ==
+                                                  'recipe_${linkedRecipe.id}' ||
+                                              (route.isFirst &&
+                                                  previousRecipeIds.first ==
+                                                      linkedRecipe.id),
+                                        );
+                                      } else {
+                                        Navigator.pop(bottomSheetContext);
+
+                                        if (previousRecipeIds.isNotEmpty) {
+                                          Navigator.pushReplacement(
+                                            rootContext,
+                                            MaterialPageRoute(
+                                              settings: RouteSettings(
+                                                name:
+                                                    'recipe_${linkedRecipe.id}',
+                                              ),
+                                              builder: (_) =>
+                                                  RecipeDetailScreen(
+                                                recipe: linkedRecipe,
+                                                previousRecipeIds:
+                                                    previousRecipeIds,
+                                                historyService: _historyService,
+                                                shoppingListService:
+                                                    _shoppingListService,
+                                                ingredientStorageService:
+                                                    _ingredientStorageService,
+                                                healthGoalStorageService:
+                                                    _healthGoalStorageService,
+                                                priceStorageService:
+                                                    _priceStorageService,
+                                                salesService: _salesService,
+                                              ),
+                                            ),
+                                          );
+                                        } else {
+                                          Navigator.push(
+                                            rootContext,
+                                            MaterialPageRoute(
+                                              settings: RouteSettings(
+                                                name:
+                                                    'recipe_${linkedRecipe.id}',
+                                              ),
+                                              builder: (_) =>
+                                                  RecipeDetailScreen(
+                                                recipe: linkedRecipe,
+                                                previousRecipeIds: [recipe.id],
+                                                historyService: _historyService,
+                                                shoppingListService:
+                                                    _shoppingListService,
+                                                ingredientStorageService:
+                                                    _ingredientStorageService,
+                                                healthGoalStorageService:
+                                                    _healthGoalStorageService,
+                                                priceStorageService:
+                                                    _priceStorageService,
+                                                salesService: _salesService,
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                      }
+                                    },
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            variation.title,
+                                            style: theme.textTheme.titleSmall
+                                                ?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                              color: colorScheme.onSurface,
+                                            ),
+                                          ),
+                                        ),
+                                        AppSvgIcon(
+                                          assetName: 'chevron_right',
+                                          size: 20,
+                                          color: colorScheme.primary,
+                                        ),
+                                      ],
+                                    ),
+                                    if (variation.description != null) ...[
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        variation.description!,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                    if (variation.swappedIngredients.isNotEmpty) ...[
+                                      SizedBox(height: tokens.spaceSm),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 4,
+                                        children: variation.swappedIngredients
+                                            .map((item) {
+                                          return Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: colorScheme
+                                                  .primaryContainer
+                                                  .withValues(alpha: 0.4),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              item,
+                                              style: theme.textTheme.labelSmall
+                                                  ?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                                color: colorScheme
+                                                    .onPrimaryContainer,
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         );
       },
     );
@@ -1145,6 +1222,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final settings = SettingsController.instance;
     final replacementByMissingNorm = settings.enableIngredientReplacements
         ? <String, AvailabilityReplacement>{
@@ -1164,19 +1242,22 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(
-              child: Text(
-                'Ingredientes requeridos',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              child: Semantics(
+                header: true,
+                child: Text(
+                  'Ingredientes requeridos',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: tokens.spaceSm),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: colorScheme.primaryContainer.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(tokens.radiusMd),
               ),
               child: Text(
                 '${matched.length}/${widget.recipe.ingredients.length} listos',
@@ -1188,11 +1269,11 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: tokens.spaceLg),
         if (isCookableWithReplacements) ...[
           Container(
             key: const ValueKey('detail_cookable_with_replacements_banner'),
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.all(tokens.spaceMd),
             decoration: BoxDecoration(
               color: colorScheme.secondaryContainer.withValues(alpha: 0.45),
               borderRadius: BorderRadius.circular(10),
@@ -1206,7 +1287,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                 AppSvgIcon(
                   assetName: 'refresh',
                   size: 18,
-                  color: colorScheme.primary,
+                  color: colorScheme.onSecondaryContainer,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -1231,9 +1312,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             color: colorScheme.primary,
             iconName: 'check_circle',
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: tokens.spaceSm),
           ...matched.map((ing) => _buildIngredientRow(context, ing, isAvailable: true)),
-          const SizedBox(height: 16),
+          SizedBox(height: tokens.spaceLg),
         ],
         if (missing.isNotEmpty) ...[
           Row(
@@ -1251,10 +1332,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
               ))
                 TextButton.icon(
                   onPressed: () => _addAllMissingToShoppingList(missing),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                  ),
                   icon: AppSvgIcon(
                     assetName: 'shopping_cart',
                     size: 16,
@@ -1264,7 +1341,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: tokens.spaceSm),
           ...missing.map(
             (ing) => _buildIngredientRow(
               context,
@@ -1277,23 +1354,27 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         ],
         if (missing.isEmpty && matched.isNotEmpty) ...[
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.all(tokens.spaceMd),
             decoration: BoxDecoration(
-              color: colorScheme.primaryContainer.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(8),
+              color: tokens.successContainer,
+              borderRadius: BorderRadius.circular(tokens.radiusSm),
               border: Border.all(
                 color: colorScheme.primary.withValues(alpha: 0.3),
               ),
             ),
             child: Row(
               children: [
-                AppSvgIcon(assetName: 'thumb_up', color: colorScheme.primary, size: 20),
-                const SizedBox(width: 8),
+                AppSvgIcon(
+                  assetName: 'thumb_up',
+                  color: tokens.onSuccessContainer,
+                  size: 20,
+                ),
+                SizedBox(width: tokens.spaceSm),
                 Expanded(
                   child: Text(
                     '¡Excelente! Tienes todos los ingredientes necesarios para preparar este platillo.',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.primary,
+                      color: tokens.onSuccessContainer,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1305,7 +1386,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         if (settings.enableIngredientReplacements &&
             settings.enableNutritionAndGoals &&
             _healthGoalReplacements.isNotEmpty) ...[
-          const SizedBox(height: 16),
+          SizedBox(height: tokens.spaceLg),
           _buildHealthGoalReplacementsCard(context),
         ],
       ],
@@ -1315,40 +1396,42 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   Widget _buildHealthGoalReplacementsCard(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return Container(
       key: const ValueKey('detail_health_goal_replacements_card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+        color: tokens.subtleCardSurface,
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
+        border: Border.all(color: tokens.subtleCardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              AppSvgIcon(
-                assetName: 'sparkles',
-                size: 18,
-                color: colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Alternativas más saludables',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSurface,
+          Semantics(
+            header: true,
+            child: Row(
+              children: [
+                AppSvgIcon(
+                  assetName: 'sparkles',
+                  size: 18,
+                  color: colorScheme.primary,
+                ),
+                SizedBox(width: tokens.spaceSm),
+                Expanded(
+                  child: Text(
+                    'Alternativas más saludables',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: tokens.spaceXs),
           Text(
             'Sugerencias según tus metas de salud:',
             style: theme.textTheme.bodySmall?.copyWith(
@@ -1375,6 +1458,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1387,7 +1471,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             color: colorScheme.primary,
           ),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: tokens.spaceSm),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1432,20 +1516,23 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }) {
     final theme = Theme.of(context);
 
-    return Row(
-      children: [
-        AppSvgIcon(assetName: iconName, size: 18, color: color),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: color,
+    return Semantics(
+      header: true,
+      child: Row(
+        children: [
+          AppSvgIcon(assetName: iconName, size: 18, color: color),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              title,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1457,18 +1544,22 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final inShoppingList =
-        !isAvailable && _shoppingListNormalizedNames.contains(ingredient.normalizedName);
+    final tokens = context.tokens;
+    final inShoppingList = !isAvailable &&
+        _shoppingListNormalizedNames.contains(ingredient.normalizedName);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: tokens.spaceSm),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: isAvailable ? 10 : 6,
+        ),
         decoration: BoxDecoration(
           color: isAvailable
               ? colorScheme.surface
               : colorScheme.surfaceContainerHighest.withValues(alpha: 0.25),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(tokens.radiusSm),
           border: Border.all(
             color: isAvailable
                 ? colorScheme.outlineVariant.withValues(alpha: 0.5)
@@ -1503,7 +1594,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          SizedBox(width: tokens.spaceMd),
                           ConstrainedBox(
                             constraints: BoxConstraints(
                               maxWidth: constraints.maxWidth * 0.42,
@@ -1523,26 +1614,21 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                   ),
                 ),
                 if (!isAvailable) ...[
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      style: IconButton.styleFrom(
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      tooltip: inShoppingList
-                          ? 'En lista de compras'
-                          : 'Agregar a lista de compras',
-                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                      icon: AppSvgIcon(
-                        assetName: inShoppingList ? 'check' : 'shopping_cart',
-                        size: 18,
-                        color: colorScheme.primary,
-                      ),
-                      onPressed: () => _addMissingToShoppingList(ingredient),
+                  SizedBox(width: tokens.spaceXs),
+                  IconButton(
+                    tooltip: inShoppingList
+                        ? 'En lista de compras'
+                        : 'Agregar a lista de compras',
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
                     ),
+                    icon: AppSvgIcon(
+                      assetName: inShoppingList ? 'check' : 'shopping_cart',
+                      size: 18,
+                      color: colorScheme.primary,
+                    ),
+                    onPressed: () => _addMissingToShoppingList(ingredient),
                   ),
                 ],
               ],
@@ -1582,24 +1668,28 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   Widget _buildInstructionsSection(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final recipe = widget.recipe;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Instrucciones de preparación',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
+        Semantics(
+          header: true,
+          child: Text(
+            'Instrucciones de preparación',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: tokens.spaceMd),
         ...recipe.instructions.asMap().entries.map((entry) {
           final stepIndex = entry.key + 1;
           final stepText = entry.value;
 
           return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: EdgeInsets.only(bottom: tokens.spaceMd),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1619,7 +1709,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: tokens.spaceMd),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 4),

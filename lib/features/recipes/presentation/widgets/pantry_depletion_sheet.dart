@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_svg_icon.dart';
 import '../../../ingredients/domain/ingredient.dart';
 
@@ -24,14 +25,17 @@ Future<PantryDepletionSelection?> showPantryDepletionSheet(
   required List<Ingredient> matchingIngredients,
 }) {
   final colorScheme = Theme.of(context).colorScheme;
+  final tokens = context.tokens;
 
   return showModalBottomSheet<PantryDepletionSelection>(
     context: context,
     isScrollControlled: true,
     backgroundColor: colorScheme.surface,
     constraints: const BoxConstraints(maxWidth: 560),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(tokens.radiusSheet),
+      ),
     ),
     builder: (_) => PantryDepletionSheet(
       recipeTitle: recipeTitle,
@@ -102,6 +106,7 @@ class _PantryDepletionSheetState extends State<PantryDepletionSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final maxHeight = MediaQuery.sizeOf(context).height * 0.82;
     final selectedCount = _selectedNames.length;
 
@@ -135,20 +140,19 @@ class _PantryDepletionSheetState extends State<PantryDepletionSheet> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      '¿Qué se te acabó?',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        '¿Qué se te acabó?',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
                   if (widget.matchingIngredients.length > 1)
                     TextButton(
                       onPressed: _toggleSelectAll,
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
                       child: Text(
                         _allSelected ? 'Limpiar' : 'Seleccionar todos',
                       ),
@@ -167,7 +171,7 @@ class _PantryDepletionSheetState extends State<PantryDepletionSheet> {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: widget.matchingIngredients.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => SizedBox(height: tokens.spaceSm),
                   itemBuilder: (context, index) {
                     final item = widget.matchingIngredients[index];
                     final isSelected = _selectedNames.contains(item.name);
@@ -176,60 +180,76 @@ class _PantryDepletionSheetState extends State<PantryDepletionSheet> {
                     return Semantics(
                       button: true,
                       checked: isSelected,
-                      label: item.name,
-                      child: Material(
-                        color: isSelected
-                            ? colorScheme.primaryContainer.withValues(alpha: 0.35)
-                            : colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-                        borderRadius: BorderRadius.circular(10),
-                        child: InkWell(
+                      label: amount != null
+                          ? '${item.name}, $amount'
+                          : item.name,
+                      excludeSemantics: true,
+                      child: AnimatedContainer(
+                        duration: AppMotion.duration(context, AppMotion.fast),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? colorScheme.primaryContainer
+                                  .withValues(alpha: 0.35)
+                              : tokens.subtleCardSurface,
                           borderRadius: BorderRadius.circular(10),
-                          onTap: () => _toggleItem(item.name),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: isSelected
-                                    ? colorScheme.primary
-                                    : colorScheme.outlineVariant.withValues(alpha: 0.5),
-                                width: isSelected ? 1.5 : 1.0,
+                          border: Border.all(
+                            color: isSelected
+                                ? colorScheme.primary
+                                : tokens.subtleCardBorder,
+                            width: isSelected ? 1.5 : 1.0,
+                          ),
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () => _toggleItem(item.name),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    AppSvgIcon(
+                                      assetName: isSelected
+                                          ? 'check_circle'
+                                          : 'circle',
+                                      size: 20,
+                                      color: isSelected
+                                          ? colorScheme.primary
+                                          : colorScheme.outline,
+                                    ),
+                                    SizedBox(width: tokens.spaceMd),
+                                    Expanded(
+                                      child: Text(
+                                        item.name,
+                                        style:
+                                            theme.textTheme.bodyMedium?.copyWith(
+                                          fontWeight: isSelected
+                                              ? FontWeight.bold
+                                              : FontWeight.w500,
+                                          color: colorScheme.onSurface,
+                                        ),
+                                      ),
+                                    ),
+                                    if (amount != null) ...[
+                                      SizedBox(width: tokens.spaceSm),
+                                      Text(
+                                        amount,
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
                               ),
-                            ),
-                            child: Row(
-                              children: [
-                                AppSvgIcon(
-                                  assetName: isSelected ? 'check_circle' : 'circle',
-                                  size: 20,
-                                  color: isSelected
-                                      ? colorScheme.primary
-                                      : colorScheme.outline,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    item.name,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      fontWeight: isSelected
-                                          ? FontWeight.bold
-                                          : FontWeight.w500,
-                                      color: colorScheme.onSurface,
-                                    ),
-                                  ),
-                                ),
-                                if (amount != null) ...[
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    amount,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ],
                             ),
                           ),
                         ),
@@ -238,7 +258,7 @@ class _PantryDepletionSheetState extends State<PantryDepletionSheet> {
                   },
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: tokens.spaceLg),
               if (selectedCount == 0)
                 FilledButton.icon(
                   onPressed: () => Navigator.of(context).pop(),
@@ -248,15 +268,6 @@ class _PantryDepletionSheetState extends State<PantryDepletionSheet> {
                     color: colorScheme.onPrimary,
                   ),
                   label: const Text('Listo, no se acabó nada'),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
                 )
               else ...[
                 FilledButton.icon(
@@ -270,17 +281,8 @@ class _PantryDepletionSheetState extends State<PantryDepletionSheet> {
                     'Quitar y pasar a Lista de compras ($selectedCount)',
                     textAlign: TextAlign.center,
                   ),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: tokens.spaceSm),
                 OutlinedButton.icon(
                   onPressed: () => _confirm(addToShoppingList: false),
                   icon: AppSvgIcon(
@@ -293,13 +295,6 @@ class _PantryDepletionSheetState extends State<PantryDepletionSheet> {
                     textAlign: TextAlign.center,
                   ),
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
                     side: BorderSide(color: colorScheme.primary),
                   ),
                 ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/string_normalizer.dart';
 import '../../../../core/widgets/app_svg_icon.dart';
 import '../../domain/shopping_suggestion.dart';
@@ -27,62 +28,46 @@ class SmartShoppingSuggestionsSection extends StatelessWidget {
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isDesktop = context.isDesktop;
+    final tokens = context.tokens;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            AppSvgIcon(
-              assetName: 'sparkles',
-              size: 20,
-              color: colorScheme.primary,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Sugerencias para tu lista',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+        Semantics(
+          header: true,
+          child: Row(
+            children: [
+              AppSvgIcon(
+                assetName: 'sparkles',
+                size: 20,
+                color: colorScheme.primary,
+              ),
+              SizedBox(width: tokens.spaceSm),
+              Expanded(
+                child: Text(
+                  'Sugerencias para tu lista',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 4),
+        SizedBox(height: tokens.spaceXs),
         Text(
           'Te faltan pocos ingredientes para preparar estas recetas.',
           style: theme.textTheme.bodySmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 12),
-        if (!isDesktop)
-          for (int i = 0; i < suggestions.length; i++) ...[
-            _buildSuggestionCard(context, suggestions[i]),
-            if (i < suggestions.length - 1) const SizedBox(height: 10),
-          ]
-        else
-          for (int i = 0; i < suggestions.length; i += 2) ...[
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _buildSuggestionCard(context, suggestions[i]),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: i + 1 < suggestions.length
-                        ? _buildSuggestionCard(context, suggestions[i + 1])
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ),
-            ),
-            if (i + 2 < suggestions.length) const SizedBox(height: 10),
-          ],
+        SizedBox(height: tokens.spaceMd),
+        AdaptiveCardGrid(
+          itemCount: suggestions.length,
+          spacing: tokens.spaceMd,
+          itemBuilder: (context, index) =>
+              _buildSuggestionCard(context, suggestions[index]),
+        ),
       ],
     );
   }
@@ -93,6 +78,7 @@ class SmartShoppingSuggestionsSection extends StatelessWidget {
   ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final (String iconName, Color containerColor, Color iconColor) =
         _iconStyle(colorScheme, suggestion);
 
@@ -100,7 +86,7 @@ class SmartShoppingSuggestionsSection extends StatelessWidget {
       key: ValueKey('shopping_suggestion_${suggestion.recipe.id}'),
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: EdgeInsets.all(tokens.spaceMd + 2),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -120,7 +106,7 @@ class SmartShoppingSuggestionsSection extends StatelessWidget {
                     color: iconColor,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: tokens.spaceMd),
                 Expanded(
                   child: Text(
                     suggestion.message,
@@ -132,10 +118,10 @@ class SmartShoppingSuggestionsSection extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: tokens.spaceMd),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: tokens.spaceSm,
+              runSpacing: tokens.spaceSm,
               children: suggestion.missingIngredients.map((ingredient) {
                 final normalizedIngredient =
                     StringNormalizer.normalize(ingredient);
@@ -157,10 +143,9 @@ class SmartShoppingSuggestionsSection extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: tokens.spaceMd,
+                        vertical: 10,
                       ),
                     ),
                   ),

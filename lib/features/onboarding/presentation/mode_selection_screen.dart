@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/settings/settings_controller.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_svg_icon.dart';
 
 /// First-launch onboarding screen asking the user to choose their preferred
@@ -67,93 +68,109 @@ class _ModeSelectionScreenState extends State<ModeSelectionScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return Scaffold(
       body: SafeArea(
-        child: ResponsiveContainer(
-          padding: EdgeInsets.symmetric(
-            horizontal: context.isMobile ? 16 : 24,
-            vertical: context.isMobile ? 16 : 24,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 8),
-                      Row(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxWidth < Breakpoints.mobile;
+            return ResponsiveContainer(
+              maxWidth: Breakpoints.maxFocusedWidth,
+              padding: EdgeInsets.all(isCompact ? tokens.spaceLg : tokens.spaceXl),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: AppSvgIcon(
-                              assetName: 'restaurant',
-                              size: 24,
-                              color: colorScheme.onPrimaryContainer,
-                            ),
+                          SizedBox(height: tokens.spaceSm),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.primaryContainer,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: AppSvgIcon(
+                                  assetName: 'restaurant',
+                                  size: 24,
+                                  color: colorScheme.onPrimaryContainer,
+                                ),
+                              ),
+                              SizedBox(width: tokens.spaceMd),
+                              Expanded(
+                                child: Text(
+                                  'Food Friend',
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
+                          SizedBox(height: tokens.spaceLg + 4),
+                          Semantics(
+                            header: true,
                             child: Text(
-                              'Food Friend',
-                              style: theme.textTheme.titleLarge?.copyWith(
+                              'Elige cómo quieres usar la aplicación',
+                              style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Selecciona un modo inicial. Podrás activar o desactivar cualquier función cuando quieras en Configuración.',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          SizedBox(height: tokens.spaceLg + 4),
+                          for (final mode in ExperienceMode.values) ...[
+                            _buildModeCard(context, mode),
+                            SizedBox(height: tokens.spaceMd),
+                          ],
+                          AnimatedSwitcher(
+                            duration: AppMotion.duration(context),
+                            child: _selectedMode == ExperienceMode.custom
+                                ? Padding(
+                                    key: const ValueKey('custom_categories_panel'),
+                                    padding: EdgeInsets.only(
+                                      top: tokens.spaceXs,
+                                      bottom: tokens.spaceMd,
+                                    ),
+                                    child: _buildCustomCategoriesCard(context),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 20),
-                      Text(
-                        'Elige cómo quieres usar la aplicación',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Selecciona un modo inicial. Podrás activar o desactivar cualquier función cuando quieras en Configuración.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      for (final mode in ExperienceMode.values) ...[
-                        _buildModeCard(context, mode),
-                        const SizedBox(height: 12),
-                      ],
-                      if (_selectedMode == ExperienceMode.custom) ...[
-                        const SizedBox(height: 4),
-                        _buildCustomCategoriesCard(context),
-                        const SizedBox(height: 12),
-                      ],
-                    ],
+                    ),
                   ),
-                ),
+                  SizedBox(height: tokens.spaceMd),
+                  FilledButton(
+                    onPressed: _selectedMode == null || _isSaving
+                        ? null
+                        : _confirmSelection,
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                    child: _isSaving
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Continuar'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed:
-                    _selectedMode == null || _isSaving ? null : _confirmSelection,
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: _isSaving
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Continuar'),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -162,81 +179,92 @@ class _ModeSelectionScreenState extends State<ModeSelectionScreen> {
   Widget _buildModeCard(BuildContext context, ExperienceMode mode) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final isSelected = _selectedMode == mode;
 
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: isSelected ? 1 : 0,
-      color: isSelected
-          ? colorScheme.primaryContainer.withValues(alpha: 0.45)
-          : colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      selected: isSelected,
+      button: true,
+      label: '${mode.label}. ${mode.description}',
+      excludeSemantics: true,
+      child: AnimatedContainer(
+        duration: AppMotion.duration(context, AppMotion.fast),
+        decoration: BoxDecoration(
           color: isSelected
-              ? colorScheme.primary
-              : colorScheme.outlineVariant.withValues(alpha: 0.6),
-          width: isSelected ? 1.8 : 1,
+              ? colorScheme.primaryContainer.withValues(alpha: 0.45)
+              : colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(tokens.radiusLg),
+          border: Border.all(
+            color: isSelected
+                ? colorScheme.primary
+                : tokens.subtleCardBorder,
+            width: isSelected ? 1.8 : 1,
+          ),
         ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () {
-          setState(() {
-            _selectedMode = mode;
-          });
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? colorScheme.primary
-                      : colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: AppSvgIcon(
-                  assetName: _modeIcon(mode),
-                  size: 22,
-                  color: isSelected
-                      ? colorScheme.onPrimary
-                      : colorScheme.primary,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      mode.label,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(tokens.radiusLg),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              setState(() {
+                _selectedMode = mode;
+              });
+            },
+            child: Padding(
+              padding: EdgeInsets.all(tokens.spaceLg),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? colorScheme.primary
+                          : colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(tokens.radiusMd),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      mode.description,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                    child: AppSvgIcon(
+                      assetName: _modeIcon(mode),
+                      size: 22,
+                      color: isSelected
+                          ? colorScheme.onPrimary
+                          : colorScheme.primary,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          mode.label,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(height: tokens.spaceXs),
+                        Text(
+                          mode.description,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: tokens.spaceSm),
+                  AppSvgIcon(
+                    assetName: isSelected ? 'check_circle' : 'circle',
+                    size: 22,
+                    color: isSelected
+                        ? colorScheme.primary
+                        : colorScheme.onSurfaceVariant,
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              AppSvgIcon(
-                assetName: isSelected ? 'check_circle' : 'circle',
-                size: 22,
-                color: isSelected
-                    ? colorScheme.primary
-                    : colorScheme.onSurfaceVariant,
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -246,26 +274,35 @@ class _ModeSelectionScreenState extends State<ModeSelectionScreen> {
   Widget _buildCustomCategoriesCard(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
       color: colorScheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(tokens.radiusLg),
         side: BorderSide(color: colorScheme.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: EdgeInsets.symmetric(vertical: tokens.spaceSm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Text(
-                'Categorías opcionales',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+              padding: EdgeInsets.fromLTRB(
+                tokens.spaceLg,
+                tokens.spaceSm,
+                tokens.spaceLg,
+                tokens.spaceXs,
+              ),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  'Categorías opcionales',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),

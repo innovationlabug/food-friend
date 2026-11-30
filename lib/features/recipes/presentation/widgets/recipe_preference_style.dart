@@ -1,26 +1,23 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../domain/recipe_preference.dart';
 
 /// Resolves brightness-aware accent colors and SVG icon names for
-/// [RecipePreference] chips so active states remain legible in both light
-/// and dark themes.
+/// [RecipePreference] chips so active states remain WCAG-AA legible in both
+/// light and dark themes.
 class RecipePreferenceStyle {
   const RecipePreferenceStyle._();
 
   /// Returns the high-contrast foreground/border color for [preference] under
-  /// the current [ThemeData] brightness.
+  /// the current [ThemeData] tokens.
   static Color colorFor(BuildContext context, RecipePreference preference) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
 
     return switch (preference) {
-      RecipePreference.favorite =>
-        isDark ? Colors.red.shade300 : Colors.red.shade600,
-      RecipePreference.liked =>
-        isDark ? Colors.green.shade300 : Colors.green.shade700,
-      RecipePreference.disliked =>
-        isDark ? Colors.orange.shade300 : Colors.orange.shade800,
+      RecipePreference.favorite => tokens.favorite,
+      RecipePreference.liked => tokens.liked,
+      RecipePreference.disliked => tokens.disliked,
       RecipePreference.never => colorScheme.error,
       RecipePreference.none => colorScheme.onSurfaceVariant,
     };

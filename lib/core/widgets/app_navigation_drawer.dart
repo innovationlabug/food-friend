@@ -9,6 +9,7 @@ import '../../features/recipes/presentation/recipe_suggestions_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/shopping_list/presentation/shopping_list_screen.dart';
 import '../settings/settings_controller.dart';
+import '../theme/app_tokens.dart';
 import '../theme/theme_controller.dart';
 import 'app_svg_icon.dart';
 
@@ -27,8 +28,70 @@ enum AppDestination {
 }
 
 /// Width reserved for [AppBar.leading] when displaying both [BackButton] and
-/// [AppMenuButton] side-by-side on the left edge of pushed screens.
+/// [AppMenuButton] side-by-side on the left edge of pushed screens (48 + 48dp).
 const double kAppBarLeadingWidthWithBack = 96.0;
+
+/// Navigates to [destination] cleanly, resetting back to the root route before
+/// pushing secondary screens so the navigation stack never grows unboundedly.
+Future<void> navigateToAppDestination(
+  BuildContext context,
+  AppDestination destination, {
+  AppDestination? currentDestination,
+  bool closeDrawerFirst = false,
+}) async {
+  final navigator = Navigator.of(context);
+  if (closeDrawerFirst) {
+    navigator.pop();
+  }
+
+  if (destination == currentDestination) {
+    return;
+  }
+
+  if (destination == AppDestination.home) {
+    if (navigator.canPop()) {
+      navigator.popUntil((route) => route.isFirst);
+    } else {
+      await navigator.pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
+      );
+    }
+    return;
+  }
+
+  Widget targetScreen;
+  if (destination == AppDestination.recipeSuggestions) {
+    final ingredients = await IngredientStorageService().getIngredients();
+    targetScreen = RecipeSuggestionsScreen(
+      selectedIngredientNames: ingredients.map((i) => i.name).toList(),
+    );
+  } else if (destination == AppDestination.multiDayPlanner) {
+    final ingredients = await IngredientStorageService().getIngredients();
+    targetScreen = MultiDayPlannerScreen(
+      initialIngredientNames: ingredients.map((i) => i.name).toList(),
+    );
+  } else {
+    targetScreen = switch (destination) {
+      AppDestination.home => const HomeScreen(),
+      AppDestination.availableIngredients => const ShoppingListScreen(initialTab: 0),
+      AppDestination.shoppingList => const ShoppingListScreen(initialTab: 1),
+      AppDestination.addIngredients => const AddIngredientScreen(),
+      AppDestination.recipeSuggestions => const RecipeSuggestionsScreen(
+          selectedIngredientNames: [],
+        ),
+      AppDestination.multiDayPlanner => const MultiDayPlannerScreen(),
+      AppDestination.recipeManagement => const RecipeManagementScreen(),
+      AppDestination.nutritionTips => const NutritionTipsScreen(),
+    };
+  }
+
+  if (navigator.canPop()) {
+    navigator.popUntil((route) => route.isFirst);
+  }
+  await navigator.push(
+    MaterialPageRoute<void>(builder: (_) => targetScreen),
+  );
+}
 
 /// Returns whether the current route is stacked above a previous route.
 /// Using [ModalRoute.isFirst] keeps the leading width and buttons aligned
@@ -48,13 +111,15 @@ double? appBarLeadingWidth(BuildContext context) {
 }
 
 /// AppBar button that opens the left navigation [Scaffold.drawer] burger menu.
+/// Always preserves a minimum 48x48dp accessible touch target.
 class AppMenuButton extends StatelessWidget {
   const AppMenuButton({
     super.key,
     this.compact = false,
   });
 
-  /// Uses slightly tighter horizontal padding when paired next to [BackButton].
+  /// Uses tighter visual icon padding when paired next to [BackButton] while
+  /// retaining the 48x48dp minimum interactive touch target.
   final bool compact;
 
   @override
@@ -63,10 +128,8 @@ class AppMenuButton extends StatelessWidget {
       builder: (context) => IconButton(
         icon: const AppSvgIcon(assetName: 'menu', size: 22),
         tooltip: 'Menú de navegación',
-        padding: compact ? const EdgeInsets.all(6) : null,
-        constraints: compact
-            ? const BoxConstraints(minWidth: 40, minHeight: 44)
-            : null,
+        padding: compact ? EdgeInsets.zero : null,
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         onPressed: () {
           final scaffold = Scaffold.maybeOf(context);
           if (scaffold == null) return;
@@ -167,66 +230,9 @@ class AppNavigationDrawer extends StatelessWidget {
     );
   }
 
-  Future<void> _navigateTo(
-    BuildContext context,
-    AppDestination destination,
-  ) async {
-    final navigator = Navigator.of(context);
-    // Close the drawer first
-    navigator.pop();
-
-    if (destination == currentDestination) {
-      return;
-    }
-
-    if (destination == AppDestination.home) {
-      if (navigator.canPop()) {
-        navigator.popUntil((route) => route.isFirst);
-      } else {
-        await navigator.pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
-        );
-      }
-      return;
-    }
-
-    Widget targetScreen;
-    if (destination == AppDestination.recipeSuggestions) {
-      final ingredients = await IngredientStorageService().getIngredients();
-      targetScreen = RecipeSuggestionsScreen(
-        selectedIngredientNames: ingredients.map((i) => i.name).toList(),
-      );
-    } else if (destination == AppDestination.multiDayPlanner) {
-      final ingredients = await IngredientStorageService().getIngredients();
-      targetScreen = MultiDayPlannerScreen(
-        initialIngredientNames: ingredients.map((i) => i.name).toList(),
-      );
-    } else {
-      targetScreen = switch (destination) {
-        AppDestination.home => const HomeScreen(),
-        AppDestination.availableIngredients => const ShoppingListScreen(initialTab: 0),
-        AppDestination.shoppingList => const ShoppingListScreen(initialTab: 1),
-        AppDestination.addIngredients => const AddIngredientScreen(),
-        AppDestination.recipeSuggestions => const RecipeSuggestionsScreen(
-            selectedIngredientNames: [],
-          ),
-        AppDestination.multiDayPlanner => const MultiDayPlannerScreen(),
-        AppDestination.recipeManagement => const RecipeManagementScreen(),
-        AppDestination.nutritionTips => const NutritionTipsScreen(),
-      };
-    }
-
-    if (navigator.canPop()) {
-      navigator.popUntil((route) => route.isFirst);
-    }
-    await navigator.push(
-      MaterialPageRoute<void>(builder: (_) => targetScreen),
-    );
-  }
-
   Widget _drawerLabel(String text) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 190),
+      constraints: const BoxConstraints(maxWidth: 196),
       child: Text(
         text,
         maxLines: 1,
@@ -273,6 +279,7 @@ class AppNavigationDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
     return ListenableBuilder(
       listenable: SettingsController.instance,
@@ -282,22 +289,31 @@ class AppNavigationDrawer extends StatelessWidget {
 
         return NavigationDrawerTheme(
           data: theme.navigationDrawerTheme.copyWith(
-            tileHeight: 44,
+            tileHeight: 48,
           ),
           child: NavigationDrawer(
             selectedIndex: _selectedIndexFor(visibleDestinations),
-            onDestinationSelected: (index) =>
-                _navigateTo(context, visibleDestinations[index]),
+            onDestinationSelected: (index) => navigateToAppDestination(
+              context,
+              visibleDestinations[index],
+              currentDestination: currentDestination,
+              closeDrawerFirst: true,
+            ),
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 16, 6),
+                padding: EdgeInsets.fromLTRB(
+                  tokens.spaceXl,
+                  tokens.spaceSm,
+                  tokens.spaceLg,
+                  tokens.spaceSm,
+                ),
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: EdgeInsets.all(tokens.spaceSm),
                       decoration: BoxDecoration(
                         color: colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(tokens.radiusMd),
                       ),
                       child: AppSvgIcon(
                         assetName: 'restaurant',
@@ -305,7 +321,7 @@ class AppNavigationDrawer extends StatelessWidget {
                         color: colorScheme.onPrimaryContainer,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(width: tokens.spaceMd),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -346,83 +362,86 @@ class AppNavigationDrawer extends StatelessWidget {
                     label: _drawerLabel(meta.label),
                   );
                 }(),
-        const Divider(height: 1, indent: 24, endIndent: 24),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-          child: ListTile(
-            dense: true,
-            visualDensity: VisualDensity.compact,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(28),
-            ),
-            selected: isSettingsScreen,
-            leading: AppSvgIcon(
-              assetName: 'settings',
-              size: 20,
-              color: isSettingsScreen
-                  ? colorScheme.onSecondaryContainer
-                  : colorScheme.onSurfaceVariant,
-            ),
-            title: _drawerLabel('Configuración'),
-            trailing: AppSvgIcon(
-              assetName: 'chevron_right',
-              size: 18,
-              color: isSettingsScreen
-                  ? colorScheme.onSecondaryContainer
-                  : colorScheme.onSurfaceVariant,
-            ),
-            onTap: () => _openSettings(context),
-          ),
-        ),
-        const Divider(height: 1, indent: 24, endIndent: 24),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 6, 24, 8),
-          child: ListenableBuilder(
-            listenable: ThemeController.instance,
-            builder: (context, _) {
-              final currentMode = ThemeController.instance.themeMode;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Tema de la aplicación',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
+              const Divider(height: 1, indent: 24, endIndent: 24),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                child: ListTile(
+                  minTileHeight: 48,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(28),
                   ),
-                  const SizedBox(height: 4),
-                  SegmentedButton<ThemeMode>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment<ThemeMode>(
-                        value: ThemeMode.light,
-                        icon: AppSvgIcon(assetName: 'sun', size: 16),
-                        label: Text('Claro'),
-                      ),
-                      ButtonSegment<ThemeMode>(
-                        value: ThemeMode.dark,
-                        icon: AppSvgIcon(assetName: 'moon', size: 16),
-                        label: Text('Oscuro'),
-                      ),
-                    ],
-                    selected: {currentMode},
-                    onSelectionChanged: (selected) {
-                      if (selected.isNotEmpty) {
-                        ThemeController.instance.setThemeMode(selected.first);
-                      }
-                    },
+                  selected: isSettingsScreen,
+                  leading: AppSvgIcon(
+                    assetName: 'settings',
+                    size: 20,
+                    color: isSettingsScreen
+                        ? colorScheme.onSecondaryContainer
+                        : colorScheme.onSurfaceVariant,
                   ),
-                ],
-              );
-            },
+                  title: _drawerLabel('Configuración'),
+                  trailing: AppSvgIcon(
+                    assetName: 'chevron_right',
+                    size: 18,
+                    color: isSettingsScreen
+                        ? colorScheme.onSecondaryContainer
+                        : colorScheme.onSurfaceVariant,
+                  ),
+                  onTap: () => _openSettings(context),
+                ),
+              ),
+              const Divider(height: 1, indent: 24, endIndent: 24),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  tokens.spaceXl,
+                  tokens.spaceSm,
+                  tokens.spaceXl,
+                  tokens.spaceSm,
+                ),
+                child: ListenableBuilder(
+                  listenable: ThemeController.instance,
+                  builder: (context, _) {
+                    final currentMode = ThemeController.instance.themeMode;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Tema de la aplicación',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: tokens.spaceXs),
+                        SegmentedButton<ThemeMode>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.light,
+                              icon: AppSvgIcon(assetName: 'sun', size: 16),
+                              label: Text('Claro'),
+                            ),
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.dark,
+                              icon: AppSvgIcon(assetName: 'moon', size: 16),
+                              label: Text('Oscuro'),
+                            ),
+                          ],
+                          selected: {currentMode},
+                          onSelectionChanged: (selected) {
+                            if (selected.isNotEmpty) {
+                              ThemeController.instance.setThemeMode(selected.first);
+                            }
+                          },
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
-    ),
-    );
+        );
       },
     );
   }
 }
-

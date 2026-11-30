@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/adaptive_app_scaffold.dart';
 import '../../../core/widgets/app_navigation_drawer.dart';
 import '../../../core/widgets/app_svg_icon.dart';
 import '../../ingredients/domain/ingredient.dart';
@@ -69,7 +71,6 @@ class _SupermarketDealsScreenState extends State<SupermarketDealsScreen> {
     setState(() {
       _report = report;
       _supermarkets = stores;
-      // Default to all deals if the user has no personal matches yet
       if (!report.hasMatches) {
         _showOnlyMatches = false;
       }
@@ -116,11 +117,11 @@ class _SupermarketDealsScreenState extends State<SupermarketDealsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
 
-    return Scaffold(
-      drawer: const AppNavigationDrawer(
-        currentDestination: AppDestination.shoppingList,
-      ),
+    return AdaptiveAppScaffold(
+      currentDestination: AppDestination.shoppingList,
+      showBottomNavigation: false,
       appBar: AppBar(
         leadingWidth: appBarLeadingWidth(context),
         leading: const AppBarLeading(),
@@ -142,10 +143,13 @@ class _SupermarketDealsScreenState extends State<SupermarketDealsScreen> {
       ),
       body: SafeArea(
         child: ResponsiveContainer(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: EdgeInsets.symmetric(
+            horizontal: tokens.spaceLg,
+            vertical: 14,
+          ),
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
-              : _buildBody(context, theme, colorScheme),
+              : _buildBody(context, theme, colorScheme, tokens),
         ),
       ),
     );
@@ -155,6 +159,7 @@ class _SupermarketDealsScreenState extends State<SupermarketDealsScreen> {
     BuildContext context,
     ThemeData theme,
     ColorScheme colorScheme,
+    AppDesignTokens tokens,
   ) {
     final report = _report;
     if (report == null) {
@@ -165,27 +170,40 @@ class _SupermarketDealsScreenState extends State<SupermarketDealsScreen> {
 
     final deals = _filteredDeals(report);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildFilterControls(colorScheme, report),
-        const SizedBox(height: 12),
-        Expanded(
-          child: deals.isEmpty
-              ? _buildEmptyFilterState(theme, colorScheme)
-              : _buildDealsList(context, deals),
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: tokens.spaceMd),
+            child: _buildFilterControls(colorScheme, tokens, report),
+          ),
         ),
+        if (deals.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: _buildEmptyFilterState(theme, colorScheme, tokens),
+          )
+        else
+          SliverAdaptiveCardGrid(
+            itemCount: deals.length,
+            maxColumns: 3,
+            threeColumnMinWidth: 1080,
+            spacing: tokens.spaceMd,
+            itemBuilder: (context, index) => _buildDealCard(context, deals[index]),
+          ),
+        SliverToBoxAdapter(child: SizedBox(height: tokens.spaceLg)),
       ],
     );
   }
 
   Widget _buildFilterControls(
     ColorScheme colorScheme,
+    AppDesignTokens tokens,
     SalesMatchReport report,
   ) {
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: tokens.spaceSm,
+      runSpacing: tokens.spaceSm,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         FilterChip(
@@ -223,10 +241,14 @@ class _SupermarketDealsScreenState extends State<SupermarketDealsScreen> {
     );
   }
 
-  Widget _buildEmptyFilterState(ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildEmptyFilterState(
+    ThemeData theme,
+    ColorScheme colorScheme,
+    AppDesignTokens tokens,
+  ) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(tokens.spaceXl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -235,13 +257,13 @@ class _SupermarketDealsScreenState extends State<SupermarketDealsScreen> {
               size: 48,
               color: colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: tokens.spaceMd),
             Text(
               'No hay ofertas con los filtros seleccionados.',
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: tokens.spaceMd),
             if (_showOnlyMatches)
               FilledButton.tonal(
                 onPressed: () => setState(() => _showOnlyMatches = false),
@@ -253,43 +275,10 @@ class _SupermarketDealsScreenState extends State<SupermarketDealsScreen> {
     );
   }
 
-  Widget _buildDealsList(BuildContext context, List<MatchedSaleDeal> deals) {
-    if (!context.isDesktop) {
-      return ListView.separated(
-        itemCount: deals.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, index) => _buildDealCard(context, deals[index]),
-      );
-    }
-
-    final rowCount = (deals.length + 1) ~/ 2;
-    return ListView.separated(
-      itemCount: rowCount,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, rowIndex) {
-        final first = rowIndex * 2;
-        final second = first + 1;
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _buildDealCard(context, deals[first])),
-              const SizedBox(width: 10),
-              Expanded(
-                child: second < deals.length
-                    ? _buildDealCard(context, deals[second])
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   Widget _buildDealCard(BuildContext context, MatchedSaleDeal matchedDeal) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
     final deal = matchedDeal.deal;
     final primaryReason =
         matchedDeal.reasons.isNotEmpty ? matchedDeal.reasons.first.label : null;
@@ -343,27 +332,33 @@ class _SupermarketDealsScreenState extends State<SupermarketDealsScreen> {
                       color: colorScheme.primary,
                       fontWeight: FontWeight.w600,
                     ),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: tokens.spaceMd),
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text(
-                      deal.formattedSalePrice,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.primary,
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          deal.formattedSalePrice,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.primary,
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(width: tokens.spaceMd),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -384,7 +379,7 @@ class _SupermarketDealsScreenState extends State<SupermarketDealsScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: tokens.spaceMd),
                 matchedDeal.isInShoppingList
                     ? FilledButton.tonalIcon(
                         onPressed: null,
