@@ -150,6 +150,55 @@ void main() {
       );
       expect(shoppingCard.width, greaterThan(340));
     });
+
+    testWidgets(
+        'aligns category master switches with nested feature switches and shows active count',
+        (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+      await tester.pumpAndSettle();
+
+      // Category header clearly communicates batch toggle + active count
+      expect(find.text('Activa o desactiva todas (3/3 activas)'), findsOneWidget);
+
+      final masterSwitchTile = find.byKey(
+        const ValueKey('category_switch_ai'),
+      );
+      expect(masterSwitchTile, findsOneWidget);
+
+      final masterSwitch = find.descendant(
+        of: masterSwitchTile,
+        matching: find.byType(Switch),
+      );
+      final childTile = find.ancestor(
+        of: find.text('Escáner de refrigerador con IA'),
+        matching: find.byType(SwitchListTile),
+      );
+      final childSwitch = find.descendant(
+        of: childTile,
+        matching: find.byType(Switch),
+      );
+
+      // Master switch and nested child switch share the exact same right edge
+      final masterRect = tester.getRect(masterSwitch);
+      final childSwitchRect = tester.getRect(childSwitch);
+      expect(masterRect.right, equals(childSwitchRect.right));
+
+      // Child title is visually indented beneath the category header title
+      final masterTitleRect = tester.getRect(find.text('IA'));
+      final childTitleRect =
+          tester.getRect(find.text('Escáner de refrigerador con IA'));
+      expect(childTitleRect.left, greaterThan(masterTitleRect.left));
+
+      // Tapping category switch disables all child features in that category
+      await tester.ensureVisible(masterSwitchTile);
+      await tester.tap(masterSwitch);
+      await tester.pumpAndSettle();
+
+      expect(SettingsController.instance.enableFridgeScanner, isFalse);
+      expect(SettingsController.instance.enableReceiptScanner, isFalse);
+      expect(SettingsController.instance.isCategoryEnabled(FeatureCategory.ai), isFalse);
+      expect(find.text('Activa o desactiva todas (0/3 activas)'), findsOneWidget);
+    });
   });
 
   group('Ingredient list / add ingredient settings', () {

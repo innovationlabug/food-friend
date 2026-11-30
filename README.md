@@ -26,10 +26,11 @@
 
 - **Gestión de Despensa y Taxonomía Local:** Catálogo de **195+ ingredientes** organizados con las clasificaciones cotidianas de supermercados guatemaltecos, búsqueda predictiva con tolerancia a errores tipográficos y exploración jerárquica en $\le 4$ niveles.
 - **Escaneo Inteligente por Fotografía:** Detección multimodal de alimentos en refrigeradores/alacenas y extracción automática de productos comestibles y precios en Quetzales (`GTQ` / `Q`) desde facturas de supermercado mediante **Gemini 3.8 Flash**.
-- **Lista de Compras Independiente:** Separación entre inventario en casa (*Mis ingredientes*) y compras pendientes (*Por comprar*), con acciones directas para transferir productos adquiridos a la despensa (`Comprado`) o descartarlos (`Descartar`).
-- **Descubrimiento de Recetas, Variaciones e IA Bajo Demanda:** Recetario local de **23 platillos saludables**, visor de variaciones para *meal prep* (`"Ver variaciones"`), generación bajo demanda (`"Generar más recetas con IA"`) y respaldo multinivel (*fallback*).
-- **Historial Culinario y Preferencias:** Registro diario con idempotencia (`"Lo cociné"`), marcas de preferencia (*Favorita*, *Me gustó*, *No me gustó*, *Nunca*) y pantalla dedicada de **Gestión de Recetas**.
-- **Consejos de Nutrición Basados en Historial:** Motor local y determinista que evalúa las comidas cocinadas para alertar sobre exceso de embutidos, detectar vitaminas faltantes (con adición en 1 toque a la lista de compras) y sugerir combinaciones de proteína vegetal completa (como arroz + frijol).
+- **Lista de Compras Independiente y Sugerencias Inteligentes:** Separación entre inventario en casa (*Mis ingredientes*) y compras pendientes (*Por comprar*), transferencia en 1 toque (`Comprado` / `Descartar`) y sugerencias basadas en recetas favoritas, historial y metas de salud.
+- **Descubrimiento de Recetas, Planificador Multi-Día e IA Bajo Demanda:** Recetario local de **51 platillos saludables** (23 recetas base y 28 extendidas), filtros por categoría y tiempo total de cocción (`≤ 20`, `≤ 40`, `≤ 60 min`), visor de variaciones para *meal prep* (`"Ver variaciones"`), planificador multi-día (`2–7 días`), reemplazos prácticos de ingredientes y generación bajo demanda (`"Generar más recetas con IA"`) con respaldo multinivel.
+- **Comparación Económica (`GTQ`) y Nutricional vs. Pedir a Domicilio:** Cálculo local de costo por porción en casa (`Q / porción`) a partir de facturas escaneadas, ofertas de supermercados (`/api/sales`) y tabla base en Quetzales, comparado contra referencias reales de restaurantes y *delivery* en Guatemala junto con indicadores de calidad nutricional.
+- **Historial Culinario, Metas de Salud y Consejos de Nutrición:** Registro diario con idempotencia (`"Lo cociné"`) y descuento rápido de despensa (`"¿Qué se te acabó?"`), marcas de preferencia (*Favorita*, *Me gustó*, *No me gustó*, *Nunca*), metas de salud con *tooltips* por receta y motor determinista para alertar exceso de embutidos, vitaminas faltantes y combinaciones de proteína vegetal completa.
+- **Modos de Experiencia (`Simple`, `Completa` y `Personalizada`) *(en revisión UI/UX)*:** Selector inicial guiado (`ModeSelectionScreen`) y controles granulares en **Configuración** para alternar entre funciones esenciales siempre activas (*Simple*: despensa, lista de compras, búsqueda manual y recetas locales) y 10 funciones opcionales organizadas en 4 categorías (*IA*, *Planificación y asistencia*, *Salud y nutrición*, *Precios y ofertas*), activas en *Completa* o configurables por categoría/función en *Personalizada* (pendiente de validación completa con usuarios).
 
 ---
 
@@ -40,15 +41,15 @@ flowchart TB
     User["Usuario (Web y Android)"]
 
     subgraph Client ["Frontend Cliente (Flutter Material 3)"]
-        UI["Vistas Reactivas y Adaptativas<br/>Inicio, Despensa, Compras, Recetas, Gestion, Nutricion y Ajustes"]
-        Services["Servicios y Motores Locales<br/>Catalogo (195+ items), Recetario (23 recetas), Historial y Nutricion Determinista"]
+        UI["Vistas Reactivas y Adaptativas<br/>Modos (Simple/Completa/Personalizada), Inicio, Despensa, Compras, Recetas, Planificador, Gestion, Nutricion y Ajustes"]
+        Services["Servicios y Motores Locales<br/>Catalogo (195+ items), Recetario (51 recetas), Planificador Multi-Dia, Precios GTQ, Historial y Nutricion Determinista"]
         Storage[("Persistencia Local (SharedPreferences)<br/>Operacion Offline-First sin cuenta obligatoria")]
         UI --> Services
         Services --> Storage
     end
 
     subgraph Backend ["Backend Proxy de Seguridad (Vercel Serverless Functions)"]
-        API["Endpoints /api/recipes, /api/detect-fridge, /api/parse-receipt<br/>Proteccion de GEMINI_API_KEY y validacion de payloads"]
+        API["Endpoints /api/recipes, /api/detect-fridge, /api/parse-receipt, /api/sales, /api/refresh-sales<br/>Proteccion de GEMINI_API_KEY, validacion de payloads y cache de ofertas"]
     end
 
     subgraph External ["Servicios Externos"]
@@ -71,14 +72,16 @@ Resumen comparativo basado en [`COMPETITIVE_ANALYSIS.md`](COMPETITIVE_ANALYSIS.m
 | Característica / Capacidad | Alternativas Actuales (*SuperCook*, *Cookpad*, *KitchenPal*) | Food Friend | Estado en Food Friend |
 | :--- | :--- | :--- | :---: |
 | **Enfoque en Guatemala y Latinoamérica** | Catálogos centrados en EE. UU. y Europa | Ingredientes, platillos y léxico de supermercados guatemaltecos | **Implementado** |
-| **Búsqueda de recetas por ingredientes disponibles** | Sí (principalmente en inglés o por comunidad) | Algoritmo de coincidencia + 23 recetas locales + IA bajo demanda | **Implementado** |
+| **Búsqueda de recetas por ingredientes disponibles** | Sí (principalmente en inglés o por comunidad) | Algoritmo de coincidencia + 51 recetas locales + IA bajo demanda | **Implementado** |
 | **Inventario de despensa local (*Mis ingredientes*)** | Requiere cuenta en la nube o suscripción | Almacenamiento local inmediato y privado en el dispositivo | **Implementado** |
 | **Escaneo fotográfico de refrigerador / despensa** | Limitado o restringido a planes de pago | Visión multimodal con Gemini 3.8 Flash ordenada por certeza | **Implementado** |
 | **Escaneo de facturas de supermercado locales** | No reconocen abreviaturas *POS* de Guatemala | Extracción de alimentos y montos en Quetzales (`GTQ` / `Q`) | **Implementado** |
-| **Lista de compras conectada a recetas y nutrición** | Básica o desconectada de la nutrición | Pestaña *Por comprar* con transferencia en 1 toque (`Comprado` / `Descartar`) | **Implementado** |
-| **Variaciones de recetas para *meal prep*** | Sólo en herramientas de pago (*PlantJammer*) | Visor de variaciones predefinidas e intercambio de ingredientes | **Implementado** |
-| **Historial de cocina y preferencias de usuario** | Básico (solo guardado de favoritos) | Registro `"Lo cociné"` e impacto en *ranking* (*Favorita*, *Me gustó*, *No me gustó*, *Nunca*) | **Implementado** |
-| **Consejos nutricionales basados en comidas reales** | Calculadoras pasivas de calorías | Alertas de embutidos, vitaminas faltantes y proteínas completas (arroz + frijol) | **Implementado** |
+| **Lista de compras conectada a recetas y nutrición** | Básica o desconectada de la nutrición | Pestaña *Por comprar* con transferencia en 1 toque (`Comprado` / `Descartar`) y sugerencias inteligentes | **Implementado** |
+| **Variaciones de recetas y planificador multi-día** | Sólo en herramientas de pago (*PlantJammer*) | Visor de variaciones, intercambio de ingredientes y planificador de `2–7 días` | **Implementado** |
+| **Historial de cocina y preferencias de usuario** | Básico (solo guardado de favoritos) | Registro `"Lo cociné"` con descuento de despensa e impacto en *ranking* | **Implementado** |
+| **Metas de salud y consejos nutricionales reales** | Calculadoras pasivas de calorías | Metas configurables, *tooltips* por receta, alertas de embutidos, vitaminas y proteínas completas | **Implementado** |
+| **Comparación de ahorro (`GTQ`) y nutrición vs. domicilio** | No disponible | Costo por porción en casa (`Q`) frente a menús locales a domicilio y calidad nutricional | **Implementado** |
+| **Modos de experiencia (`Simple` / `Completa` / `Personalizada`)** | Interfaces rígidas | Selector inicial y toggles por categoría/función en Configuración *(pendiente de pruebas completas)* | **Implementado *(en revisión UI/UX)*** |
 | **Operación *Offline-First* y sin cuenta obligatoria** | Exigen conexión permanente e inicio de sesión | Catálogo, recetario, historial y nutrición 100% funcionales sin red | **Implementado** |
 | **Seguimiento y alertas de fechas de vencimiento** | Disponible en *KitchenPal* | Modelo de datos preparado (`expirationDate`); interfaz de alertas programada | **Pendiente** |
 | **Filtros por tiempo máximo de cocción** | Disponible en *SuperCook* | Filtros por tiempo total (`≤ 20 min`, `≤ 40 min`, `≤ 60 min`, `Todos`) combinables con categoría | **Implementado** |
@@ -131,9 +134,10 @@ Para consultar los detalles técnicos de implementación, diagramas adicionales 
 
 1. [**Arquitectura del Sistema (`arquitectura.md`)**](docs/readme/arquitectura.md): Diagramas *C4 Context*, *C4 Container*, grafo de dependencias entre módulos y flujos de secuencia.
 2. [**Entrada de Ingredientes y Lista de Compras (`ADD_INGREDIENTS.md`)**](docs/readme/ADD_INGREDIENTS.md): Implementación del catálogo de 195+ ingredientes, taxonomía de supermercado, escaneo de refrigerador/facturas y lista *Por comprar*.
-3. [**Descubrimiento, Variaciones y Gestión de Recetas (`GET_RECIPES.md`)**](docs/readme/GET_RECIPES.md): Algoritmo de coincidencia, 23 recetas locales, variaciones culinarias, IA bajo demanda e historial `"Lo cociné"`.
-4. [**Consejos de Nutrición (`NUTRITION_TIPS.md`)**](docs/readme/NUTRITION_TIPS.md): Reglas deterministas de evaluación nutricional (embutidos, vitaminas y proteínas completas) e integración con compras.
+3. [**Descubrimiento, Variaciones y Gestión de Recetas (`GET_RECIPES.md`)**](docs/readme/GET_RECIPES.md): Algoritmo de coincidencia, 51 recetas locales, variaciones culinarias, planificador multi-día, reemplazos, IA bajo demanda e historial `"Lo cociné"`.
+4. [**Consejos de Nutrición (`NUTRITION_TIPS.md`)**](docs/readme/NUTRITION_TIPS.md): Reglas deterministas de evaluación nutricional (embutidos, vitaminas y proteínas completas), metas de salud e integración con compras.
 5. [**Modelos de Datos (`modelos_datos.md`)**](docs/readme/modelos_datos.md): Diagrama Entidad-Relación (*ER*) y especificación de todas las entidades de dominio.
 6. [**Llamadas a *LLM* y Estrategia de Respaldo (`llamadas_llm.md`)**](docs/readme/llamadas_llm.md): Diseño de *prompts*, seguridad del *proxy* y degradación elegante (*fallbacks*).
 7. [**Guía de Instalación, Ejecución y Despliegue (`guia_instalacion_despliegue.md`)**](docs/readme/guia_instalacion_despliegue.md): Instrucciones completas para desarrollo local, despliegue en Vercel (incluyendo organizaciones de GitHub en capa gratuita) y compilación de *APK*.
 8. [**Estrategia y Reporte de Pruebas (`pruebas.md`)**](docs/readme/pruebas.md): Pirámide de pruebas y desglose de pruebas unitarias, de *widgets*, *backend* e integración *end-to-end*.
+9. [**Catálogo de Funciones Implementadas (`IMPLEMENTED_FEATURES.md`)**](IMPLEMENTED_FEATURES.md) y [**Referencias de Costo a Domicilio (`comparacion-domicilio-gtq.md`)**](docs/comparacion-domicilio-gtq.md): Desglose de funciones esenciales vs. opcionales (*Simple* / *Completa* / *Personalizada*) y tabla calibrada en `GTQ`.

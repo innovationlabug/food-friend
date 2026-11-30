@@ -206,57 +206,110 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final features = category.features;
+    final hasMasterSwitch = features.length > 1;
+    final enabledCount =
+        features.where((f) => _controller.isFeatureEnabled(f)).length;
     final allEnabled = _controller.isCategoryEnabled(category);
+
+    final leadingBadge = Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: allEnabled
+            ? colorScheme.primaryContainer
+            : colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: AppSvgIcon(
+        assetName: category.iconName,
+        size: 18,
+        color: allEnabled
+            ? colorScheme.onPrimaryContainer
+            : colorScheme.onSurfaceVariant,
+      ),
+    );
+
+    final titleText = Text(
+      category.label,
+      style: theme.textTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.bold,
+      ),
+    );
+
+    final subtitleText = Text(
+      hasMasterSwitch
+          ? 'Activa o desactiva todas ($enabledCount/${features.length} activas)'
+          : category.description,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: colorScheme.onSurfaceVariant,
+      ),
+    );
+
+    final childrenColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (int i = 0; i < features.length; i++) ...[
+          if (i > 0) const Divider(height: 1, indent: 12, endIndent: 16),
+          _buildFeatureSwitchTile(
+            context,
+            features[i],
+            indented: hasMasterSwitch,
+          ),
+        ],
+      ],
+    );
 
     return Card(
       margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
-            child: Row(
-              children: [
-                AppSvgIcon(
-                  assetName: category.iconName,
-                  size: 18,
-                  color: colorScheme.primary,
+          hasMasterSwitch
+              ? SwitchListTile(
+                  key: ValueKey('category_switch_${category.name}'),
+                  tileColor:
+                      colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                  contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                  secondary: leadingBadge,
+                  title: titleText,
+                  subtitle: subtitleText,
+                  value: allEnabled,
+                  onChanged: (value) {
+                    _controller.setCategoryEnabled(category, value);
+                  },
+                )
+              : ListTile(
+                  tileColor:
+                      colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                  contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                  leading: leadingBadge,
+                  title: titleText,
+                  subtitle: subtitleText,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        category.label,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        category.description,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+          const Divider(height: 1),
+          if (hasMasterSwitch)
+            Padding(
+              padding: const EdgeInsets.only(left: 24),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    left: BorderSide(
+                      color: colorScheme.outlineVariant,
+                      width: 2,
+                    ),
                   ),
                 ),
-                if (features.length > 1)
-                  Switch(
-                    value: allEnabled,
-                    onChanged: (value) {
-                      _controller.setCategoryEnabled(category, value);
-                    },
-                  ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, indent: 16, endIndent: 16),
-          for (int i = 0; i < features.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
-            _buildFeatureSwitchTile(context, features[i]),
-          ],
+                child: childrenColumn,
+              ),
+            )
+          else
+            childrenColumn,
         ],
       ),
     );
@@ -264,12 +317,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildFeatureSwitchTile(
     BuildContext context,
-    OptionalFeature feature,
-  ) {
+    OptionalFeature feature, {
+    bool indented = false,
+  }) {
     final colorScheme = Theme.of(context).colorScheme;
     final enabled = _controller.isFeatureEnabled(feature);
 
     return SwitchListTile(
+      contentPadding: EdgeInsets.fromLTRB(indented ? 12 : 16, 2, 16, 2),
       secondary: AppSvgIcon(
         assetName: feature.iconName,
         size: 20,

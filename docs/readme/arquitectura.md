@@ -49,10 +49,10 @@ flowchart TB
     User["Usuario"]
 
     subgraph ClientContainer ["Contenedor Cliente (Frontend Flutter Web y Android)"]
-        UI["Capa de Presentacion<br/>Home, Despensa, Compras, Recetas, Gestion, Nutricion, Configuracion"]
-        Domain["Capa de Dominio<br/>Ingredient, CategoryNode, Recipe, RecipeVariation, NutritionTip"]
-        Services["Capa de Datos y Servicios Locales<br/>Catalogo (195+ items), Recetario (23 recetas), Historial y Nutricion"]
-        LocalStorage[("Almacenamiento Local (SharedPreferences)<br/>Despensa, Lista Por Comprar, Historial y Ajustes")]
+        UI["Capa de Presentacion<br/>Modos (Simple/Completa/Personalizada), Home, Despensa, Compras, Recetas, Planificador, Gestion, Nutricion, Ofertas y Configuracion"]
+        Domain["Capa de Dominio<br/>Ingredient, CategoryNode, Recipe, RecipeVariation, NutritionTip, MultiDayMealPlan, RecipeComparison"]
+        Services["Capa de Datos y Servicios Locales<br/>Catalogo (195+ items), Recetario (51 recetas), Planificador Multi-Dia, Precios GTQ, Historial y Nutricion"]
+        LocalStorage[("Almacenamiento Local (SharedPreferences)<br/>Despensa, Lista Por Comprar, Historial, Precios GTQ y Ajustes")]
 
         UI --> Domain
         UI --> Services
@@ -64,6 +64,7 @@ flowchart TB
         RouteRecipes["POST /api/recipes<br/>Orquestador de recetas IA y respaldo TheMealDB"]
         RouteFridge["POST /api/detect-fridge<br/>Deteccion de alimentos en refrigerador"]
         RouteReceipt["POST /api/parse-receipt<br/>Extraccion de alimentos y montos GTQ en facturas"]
+        RouteSales["GET /api/sales & /api/refresh-sales<br/>Ofertas de supermercados (La Torre / Walmart GT) en GTQ"]
         RouteHealth["GET /api/health<br/>Monitoreo de salud del proxy"]
     end
 
@@ -202,4 +203,5 @@ sequenceDiagram
 
 1. **Aislamiento de Secretos:** La aplicación cliente jamás almacena ni expone credenciales de *Google AI Studio*. Todas las peticiones a la IA se enrutan a través del *backend proxy* en `/api/*`, que inyecta `process.env.GEMINI_API_KEY` en el servidor.
 2. **Privacidad *Local-First*:** El inventario de despensa, la lista de compras, el historial de recetas cocinadas, las marcas de preferencia y la evaluación nutricional viven íntegramente en el almacenamiento local del dispositivo del usuario.
-3. **Resiliencia *Offline-First*:** Si el dispositivo pierde conectividad o el servicio de IA no está disponible, el usuario conserva acceso total al catálogo de 195+ ingredientes, las 23 recetas locales con sus variaciones, el historial culinario, la lista de compras y el motor de consejos nutricionales.
+3. **Resiliencia *Offline-First*:** Si el dispositivo pierde conectividad o el servicio de IA no está disponible, el usuario conserva acceso total al catálogo de 195+ ingredientes, las 51 recetas locales con sus variaciones, el planificador multi-día, los reemplazos de ingredientes, la estimación de costos en `GTQ`, el historial culinario, la lista de compras y el motor de consejos nutricionales.
+4. **Personalización Progresiva (`Simple` / `Completa` / `Personalizada`):** Desde [`ModeSelectionScreen`](file:///c:/Users/luisr/food-friend/lib/features/onboarding/presentation/mode_selection_screen.dart) y [`SettingsScreen`](file:///c:/Users/luisr/food-friend/lib/features/settings/presentation/settings_screen.dart), [`SettingsController`](file:///c:/Users/luisr/food-friend/lib/core/settings/settings_controller.dart) mantiene siempre activas las funciones esenciales (*Modo Simple*) y permite habilitar o deshabilitar por categoría o individualmente las 10 funciones opcionales (*IA*, *Planificación y asistencia*, *Salud y nutrición*, *Precios y ofertas*). *(Funcionalidad reciente pendiente de pruebas completas con usuarios.)*

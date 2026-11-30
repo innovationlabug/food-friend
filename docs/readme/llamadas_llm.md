@@ -21,7 +21,7 @@ Se utiliza **Gemini 3.8 Flash** (`gemini-3.8-flash`) mediante el *SDK* oficial `
 
 ### 2.1. Generación de Recetas Culinarias ([`POST /api/recipes`](file:///c:/Users/luisr/food-friend/api/recipes.ts))
 - **Cuándo se invoca:**
-  1. Automáticamente cuando los ingredientes seleccionados por el usuario no producen ninguna coincidencia en el recetario local de 23 recetas.
+  1. Automáticamente cuando los ingredientes seleccionados por el usuario no producen ninguna coincidencia en el recetario local de 51 recetas.
   2. Bajo demanda cuando el usuario pulsa el botón **`"Generar más recetas con IA"`** al final de `RecipeSuggestionsScreen`.
 - **Entrada:**
   ```json
@@ -53,7 +53,7 @@ sequenceDiagram
     autonumber
     actor User as Usuario
     participant Flutter as App Flutter (Cliente)
-    participant Local as LocalRecipeDataset (23 Recetas)
+    participant Local as LocalRecipeDataset (51 Recetas)
     participant Proxy as Backend Proxy (/api/recipes)
     participant Gemini as Gemini 3.8 Flash
     participant MealDB as TheMealDB (REST)
@@ -86,7 +86,7 @@ sequenceDiagram
 
 | Funcionalidad | Motor Principal | Respaldo Nivel 1 | Respaldo Nivel 2 (*Offline*) |
 | :--- | :--- | :--- | :--- |
-| **Búsqueda de Recetas** | `LocalRecipeDataset` (23 recetas locales + variaciones) | `POST /api/recipes` con **Gemini 3.8 Flash** | *TheMealDB API* y coincidencias parciales locales |
+| **Búsqueda de Recetas** | `LocalRecipeDataset` (51 recetas locales + variaciones) | `POST /api/recipes` con **Gemini 3.8 Flash** | *TheMealDB API* y coincidencias parciales locales |
 | **Generación con IA Bajo Demanda** | `POST /api/recipes` (**Gemini 3.8 Flash**) | *TheMealDB API* vía *proxy* | *SnackBar* informativo en español conservando las recetas locales en pantalla |
 | **Escaneo de Refrigerador** | `POST /api/detect-fridge` (**Gemini 3.8 Flash Vision**) | Manejo de error estructurado en *proxy* | Ingreso manual rápido por búsqueda predictiva o categorías |
 | **Escaneo de Facturas (`GTQ`)** | `POST /api/parse-receipt` (**Gemini 3.8 Flash Vision**) | Manejo de error estructurado en *proxy* | Ingreso manual rápido en pestaña *Buscar* o *Categorías* |
