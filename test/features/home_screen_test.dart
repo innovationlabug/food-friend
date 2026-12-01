@@ -360,4 +360,131 @@ void main() {
       expect(suggestionsScaffold.hasEndDrawer, isFalse);
     });
   });
+
+  group('Starting Path Highlight Onboarding', () {
+    testWidgets(
+        'highlights add-ingredient options first, then cook option after adding, and completes on cook tap',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(createTestWidget(size: const Size(400, 800)));
+      await tester.pumpAndSettle();
+
+      // Step 1: Add ingredients banner & spotlight
+      expect(find.byKey(const ValueKey('starting_path_banner')), findsOneWidget);
+      expect(
+        find.text('Paso 1 de 2: Agrega tus ingredientes'),
+        findsOneWidget,
+      );
+
+      final addCard = tester.widget<Card>(
+        find.byKey(const ValueKey('home_panel_add_ingredients')),
+      );
+      final availableCard = tester.widget<Card>(
+        find.byKey(const ValueKey('home_panel_available_ingredients')),
+      );
+      final cookCardStep1 = tester.widget<Card>(
+        find.byKey(const ValueKey('home_panel_cook_today')),
+      );
+      expect(addCard.elevation, equals(3));
+      expect(availableCard.elevation, equals(3));
+      expect(cookCardStep1.elevation, equals(0));
+
+      final cookOpacityStep1 = tester.widget<AnimatedOpacity>(
+        find.ancestor(
+          of: find.byKey(const ValueKey('home_panel_cook_today')),
+          matching: find.byType(AnimatedOpacity),
+        ),
+      );
+      expect(cookOpacityStep1.opacity, lessThan(1.0));
+
+      // Tap Agregar ingredientes -> add Tomate -> return to HomeScreen
+      await tester.tap(find.byKey(const ValueKey('home_panel_add_ingredients')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AddIngredientScreen), findsOneWidget);
+
+      await tester.tap(find.text('Tomate'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      // Step 2: Cook option highlighted
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(
+        SettingsController.instance.startingPathStage,
+        StartingPathStage.cook,
+      );
+      expect(
+        find.text('Paso 2 de 2: Elige qué cocinar hoy'),
+        findsOneWidget,
+      );
+
+      final cookCardStep2 = tester.widget<Card>(
+        find.byKey(const ValueKey('home_panel_cook_today')),
+      );
+      final addCardStep2 = tester.widget<Card>(
+        find.byKey(const ValueKey('home_panel_add_ingredients')),
+      );
+      expect(cookCardStep2.elevation, equals(3));
+      expect(addCardStep2.elevation, equals(0));
+
+      final addOpacityStep2 = tester.widget<AnimatedOpacity>(
+        find.ancestor(
+          of: find.byKey(const ValueKey('home_panel_add_ingredients')),
+          matching: find.byType(AnimatedOpacity),
+        ),
+      );
+      expect(addOpacityStep2.opacity, lessThan(1.0));
+
+      // Tap ¿Qué cocino hoy? -> completes starting path highlight
+      await tester.tap(find.byKey(const ValueKey('home_panel_cook_today')));
+      await tester.pumpAndSettle();
+      expect(find.byType(RecipeSuggestionsScreen), findsOneWidget);
+      expect(
+        SettingsController.instance.startingPathStage,
+        StartingPathStage.completed,
+      );
+
+      // Return to HomeScreen -> guide banner is gone
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('starting_path_banner')), findsNothing);
+    });
+
+    testWidgets('allows dismissing starting path guide and advancing via Siguiente when pantry has items',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await IngredientStorageService().addIngredient(
+        const Ingredient(name: 'Arroz blanco'),
+      );
+
+      await tester.pumpWidget(createTestWidget(size: const Size(400, 800)));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Paso 1 de 2: Agrega tus ingredientes'),
+        findsOneWidget,
+      );
+      final nextBtn = find.byKey(const ValueKey('starting_path_next_button'));
+      expect(nextBtn, findsOneWidget);
+
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Paso 2 de 2: Elige qué cocinar hoy'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('dismiss_starting_path_button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('starting_path_banner')), findsNothing);
+      expect(
+        SettingsController.instance.startingPathStage,
+        StartingPathStage.completed,
+      );
+    });
+  });
 }

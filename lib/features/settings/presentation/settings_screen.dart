@@ -51,6 +51,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
   }
 
+  Future<void> _handleResetStartingPath() async {
+    await _controller.resetStartingPathHighlight();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Guía de inicio restablecida. Se mostrará al volver a Inicio.',
+          ),
+          duration: Duration(seconds: 2),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
@@ -199,6 +214,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         SizedBox(height: tokens.spaceMd),
+        _buildStartingPathCard(context),
+        SizedBox(height: tokens.spaceMd),
         AdaptiveCardGrid(
           itemCount: FeatureCategory.values.length,
           twoColumnMinWidth: 820,
@@ -210,6 +227,76 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildStartingPathCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final tokens = context.tokens;
+    final stage = _controller.startingPathStage;
+    final isActive = stage != StartingPathStage.completed;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: EdgeInsets.all(tokens.spaceLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: AppSvgIcon(
+                    assetName: 'sparkles',
+                    size: 20,
+                    color: colorScheme.primary,
+                  ),
+                ),
+                SizedBox(width: tokens.spaceLg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Guía de inicio',
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        isActive
+                            ? 'La guía está activa en Inicio (paso ${stage == StartingPathStage.addIngredients ? '1' : '2'} de 2).'
+                            : 'Vuelve a resaltar los pasos iniciales: primero agregar ingredientes y luego elegir qué cocinar.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: tokens.spaceMd),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                key: const ValueKey('reset_starting_path_button'),
+                onPressed: _handleResetStartingPath,
+                icon: AppSvgIcon(
+                  assetName: 'refresh',
+                  size: 18,
+                  color: colorScheme.primary,
+                ),
+                label: const Text('Restablecer guía de inicio'),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

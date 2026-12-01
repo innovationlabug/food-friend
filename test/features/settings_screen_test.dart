@@ -300,5 +300,51 @@ void main() {
 
       expect(find.text(tipText), findsOneWidget);
     });
+
+    testWidgets(
+        'reset starting path highlight button restores Step 1 guide on HomeScreen',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await SettingsController.instance.completeStartingPathHighlight();
+
+      await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('starting_path_banner')), findsNothing);
+
+      tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Configuración'));
+      await tester.pumpAndSettle();
+
+      final resetBtn =
+          find.byKey(const ValueKey('reset_starting_path_button'));
+      await tester.ensureVisible(resetBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(resetBtn);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Guía de inicio restablecida. Se mostrará al volver a Inicio.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        SettingsController.instance.startingPathStage,
+        StartingPathStage.addIngredients,
+      );
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('starting_path_banner')), findsOneWidget);
+      expect(
+        find.text('Paso 1 de 2: Agrega tus ingredientes'),
+        findsOneWidget,
+      );
+    });
   });
 }

@@ -8,6 +8,27 @@ enum SettingsSection {
   ingredients,
 }
 
+/// Sequential stages for highlighting the starting path on [HomeScreen].
+enum StartingPathStage {
+  /// Step 1: Highlight the options to add ingredients first.
+  addIngredients,
+
+  /// Step 2: Highlight the option to cook once ingredients are ready.
+  cook,
+
+  /// Guide completed or dismissed by the user.
+  completed;
+
+  static StartingPathStage fromString(String? value) {
+    return switch (value) {
+      'addIngredients' => StartingPathStage.addIngredients,
+      'cook' => StartingPathStage.cook,
+      'completed' => StartingPathStage.completed,
+      _ => StartingPathStage.addIngredients,
+    };
+  }
+}
+
 /// High-level experience presets offered at first launch and in Settings.
 enum ExperienceMode {
   simple,
@@ -188,6 +209,7 @@ class SettingsController extends ChangeNotifier {
   static const String autoReturnAfterAddingIngredientKey =
       'settings_auto_return_after_adding_ingredient';
   static const String hasSeenEnterTipKey = 'has_seen_enter_tip';
+  static const String startingPathStageKey = 'settings_starting_path_stage';
 
   bool _isLoaded = false;
   bool _hasCompletedModeSelection = false;
@@ -197,6 +219,7 @@ class SettingsController extends ChangeNotifier {
   };
   bool _autoReturnAfterAddingIngredient = false;
   bool _hasSeenEnterTip = false;
+  StartingPathStage _startingPathStage = StartingPathStage.addIngredients;
 
   /// Whether persisted settings have been loaded at least once.
   bool get isLoaded => _isLoaded;
@@ -245,6 +268,9 @@ class SettingsController extends ChangeNotifier {
   /// Whether the user has already seen/dismissed the Enter shortcut tip.
   bool get hasSeenEnterTip => _hasSeenEnterTip;
 
+  /// Current stage of the first-time starting path highlight on [HomeScreen].
+  StartingPathStage get startingPathStage => _startingPathStage;
+
   ExperienceMode _deriveModeFromFlags() {
     final values = OptionalFeature.values.map(isFeatureEnabled);
     if (values.every((enabled) => enabled)) {
@@ -290,11 +316,15 @@ class SettingsController extends ChangeNotifier {
     final autoReturn =
         prefs.getBool(autoReturnAfterAddingIngredientKey) ?? false;
     final seenEnterTip = prefs.getBool(hasSeenEnterTipKey) ?? false;
+    final loadedStage = StartingPathStage.fromString(
+      prefs.getString(startingPathStageKey),
+    );
 
     var changed = !_isLoaded ||
         completed != _hasCompletedModeSelection ||
         autoReturn != _autoReturnAfterAddingIngredient ||
-        seenEnterTip != _hasSeenEnterTip;
+        seenEnterTip != _hasSeenEnterTip ||
+        loadedStage != _startingPathStage;
 
     for (final entry in loadedFlags.entries) {
       if (_featureFlags[entry.key] != entry.value) {
@@ -315,6 +345,7 @@ class SettingsController extends ChangeNotifier {
     _experienceMode = derivedMode;
     _autoReturnAfterAddingIngredient = autoReturn;
     _hasSeenEnterTip = seenEnterTip;
+    _startingPathStage = loadedStage;
 
     if (changed) {
       notifyListeners();
@@ -478,13 +509,60 @@ class SettingsController extends ChangeNotifier {
     await prefs.setBool(hasSeenEnterTipKey, false);
   }
 
+  /// Updates the starting path highlight stage and persists it locally.
+  Future<void> setStartingPathStage(
+    StartingPathStage stage, {
+    SharedPreferences? preferences,
+  }) async {
+    if (_startingPathStage != stage) {
+      _startingPathStage = stage;
+      notifyListeners();
+    }
+    final prefs = preferences ?? await SharedPreferences.getInstance();
+    await prefs.setString(startingPathStageKey, stage.name);
+  }
+
+  /// Advances the starting path highlight from Step 1 (add ingredients)
+  /// to Step 2 (cook).
+  Future<void> advanceStartingPathToCook({SharedPreferences? preferences}) {
+    if (_startingPathStage != StartingPathStage.addIngredients) {
+      return Future.value();
+    }
+    return setStartingPathStage(
+      StartingPathStage.cook,
+      preferences: preferences,
+    );
+  }
+
+  /// Marks the starting path highlight as completed or dismissed.
+  Future<void> completeStartingPathHighlight({
+    SharedPreferences? preferences,
+  }) {
+    if (_startingPathStage == StartingPathStage.completed) {
+      return Future.value();
+    }
+    return setStartingPathStage(
+      StartingPathStage.completed,
+      preferences: preferences,
+    );
+  }
+
+  /// Resets the starting path highlight back to Step 1 so it shows again.
+  Future<void> resetStartingPathHighlight({SharedPreferences? preferences}) {
+    return setStartingPathStage(
+      StartingPathStage.addIngredients,
+      preferences: preferences,
+    );
+  }
+
   /// Resets in-memory state to defaults (useful for isolated widget tests).
   void resetToDefaults() {
     var changed = _isLoaded ||
         _hasCompletedModeSelection ||
         _experienceMode != ExperienceMode.full ||
         _autoReturnAfterAddingIngredient ||
-        _hasSeenEnterTip;
+        _hasSeenEnterTip ||
+        _startingPathStage != StartingPathStage.addIngredients;
 
     for (final feature in OptionalFeature.values) {
       if (_featureFlags[feature] != true) {
@@ -498,6 +576,7 @@ class SettingsController extends ChangeNotifier {
     _experienceMode = ExperienceMode.full;
     _autoReturnAfterAddingIngredient = false;
     _hasSeenEnterTip = false;
+    _startingPathStage = StartingPathStage.addIngredients;
 
     if (changed) {
       notifyListeners();

@@ -140,5 +140,36 @@ void main() {
       await controller.load(preferences: prefs);
       expect(controller.hasSeenEnterTip, isFalse);
     });
+
+    test(
+        'persists startingPathStage transitions (addIngredients -> cook -> completed) and resetStartingPathHighlight restores Step 1',
+        () async {
+      final prefs = await SharedPreferences.getInstance();
+      final controller = SettingsController.instance;
+
+      await controller.load(preferences: prefs);
+      expect(controller.startingPathStage, StartingPathStage.addIngredients);
+
+      await controller.advanceStartingPathToCook(preferences: prefs);
+      expect(controller.startingPathStage, StartingPathStage.cook);
+
+      controller.resetToDefaults();
+      await controller.load(preferences: prefs);
+      expect(controller.startingPathStage, StartingPathStage.cook);
+
+      await controller.completeStartingPathHighlight(preferences: prefs);
+      expect(controller.startingPathStage, StartingPathStage.completed);
+
+      // Advancing while completed is a no-op
+      await controller.advanceStartingPathToCook(preferences: prefs);
+      expect(controller.startingPathStage, StartingPathStage.completed);
+
+      await controller.resetStartingPathHighlight(preferences: prefs);
+      expect(controller.startingPathStage, StartingPathStage.addIngredients);
+
+      controller.resetToDefaults();
+      await controller.load(preferences: prefs);
+      expect(controller.startingPathStage, StartingPathStage.addIngredients);
+    });
   });
 }

@@ -111,5 +111,43 @@ void main() {
 
     expect(find.byType(ShoppingListScreen), findsOneWidget);
     expect(find.text('Tomate'), findsOneWidget);
+
+    // 5. Return to HomeScreen -> Step 2 (cook) is highlighted because Tomate was added
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Paso 2 de 2: Elige qué cocinar hoy'),
+      findsOneWidget,
+    );
+
+    // Tap ¿Qué cocino hoy? -> completes starting path highlight
+    await tester.tap(find.byKey(const ValueKey('home_panel_cook_today')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('starting_path_banner')), findsNothing);
+
+    // 6. Reset starting path highlight in Settings -> Step 1 appears again on HomeScreen
+    await tester.tap(find.byTooltip('Menú de navegación'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Configuración'));
+    await tester.pumpAndSettle();
+
+    final resetStartingPathBtn =
+        find.byKey(const ValueKey('reset_starting_path_button'));
+    await tester.ensureVisible(resetStartingPathBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(resetStartingPathBtn);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Paso 1 de 2: Agrega tus ingredientes'),
+      findsOneWidget,
+    );
   });
 }

@@ -248,3 +248,30 @@ In `SPEC.md`, users cooking for multiple days (e.g., planning lunches or dinners
 - [x] The planner prioritizes shared pantry ingredients across days while rotating recipes/variations to avoid consecutive repetition, respecting `Nunca` exclusions and active health goals.
 - [x] Missing ingredients across the multi-day plan are aggregated and can be added to `"Por comprar"` in one tap without duplicates.
 - [x] All UI text is in Spanish using Material 3 + SVG icons (no emojis or pseudo-metadata badges), runs deterministically on device with zero extra LLM calls, and is covered by unit, widget, and integration tests.
+
+---
+
+## - [ ] FEAT-10: Guided Starting Path Onboarding, Simplified Entry & Retention Validation
+- **Source Issue:** [#5 — Enfoque de producto y adopción: simplificar la entrada y demostrar retención real](https://github.com/innovationlabug/food-friend/issues/5)
+- **Status:** In Progress (`enhancement`)
+- **Suggested Branch:** `feat/starting-path-highlight`
+
+### Product Problem
+First-time users frequently abandon cooking apps when maintaining inventory feels overwhelming and when the home screen presents too many competing modules at once. To drive adoption and repeat weekly usage, the app needs a clear first-2-minutes guided path—highlighting how to add ingredients first, then highlighting how to cook with them—while keeping secondary modules out of the way and validating real household retention.
+
+### Scope & Deliverables
+1. **Guided Starting Path Highlight on `HomeScreen` *(Engineering)*:**
+   - **Step 1 (Add Ingredients):** Highlight the options to add ingredients (`"Agregar ingredientes"` and `"Ingredientes disponibles"`) with a concise Spanish step prompt while subtly de-emphasizing secondary panels.
+   - **Step 2 (Cook):** Once ingredients are added (or the user advances from Step 1), highlight `"¿Qué cocino hoy?"` to guide the user directly into recipe discovery and `GTQ` savings.
+   - **Dismissal & Persistence:** Persist the starting-path progress locally (`StartingPathStage`) and mark it completed once the user enters `"¿Qué cocino hoy?"` or dismisses the guide.
+2. **Settings Reset for Starting Path Highlight *(Engineering)*:**
+   - Add a dedicated control in `SettingsScreen` (`"Restablecer guía de inicio"`) backed by `SettingsController` so users can reset and replay the starting-path highlight from Step 1 at any time.
+3. **Real-World Capture & Retention Validation *(Human / Field Task)*:**
+   - During the $\ge 5$ Guatemalan household tests, record which input method users prefer (receipt, fridge photo, or manual search) and where they hesitate or drop off.
+   - Follow up with participants after 2–3 days to verify unprompted repeat usage and identify concrete improvements for weekly retention.
+
+### Acceptance Criteria (Definition of Done)
+- [x] `HomeScreen` highlights the starting path in two sequential steps for new users: first highlighting the options to add ingredients (`"Agregar ingredientes"` and `"Ingredientes disponibles"`), then highlighting `"¿Qué cocino hoy?"` once ingredients are ready.
+- [x] `SettingsScreen` provides a setting (`"Restablecer guía de inicio"`) that resets the highlight back to Step 1 and displays it again on `HomeScreen`.
+- [x] All UI text is in Spanish using Material 3 + SVG icons (no emojis or pseudo-metadata badges), adapts cleanly across mobile and desktop viewports, and is covered by unit, widget, and integration tests.
+- [ ] Field validation with $\ge 5$ Guatemalan households documents preferred capture methods, drop-off points, and 2–3 day repeat-use follow-ups in `docs/feedback/`.
