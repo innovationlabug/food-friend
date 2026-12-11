@@ -2,8 +2,6 @@
 
 Este documento describe la arquitectura técnica, las capas de diseño, los flujos de usuario y los componentes principales de **Food Friend**, un asistente integral de cocina, compras, ahorro en Quetzales (`GTQ`) y nutrición diseñado para operar en **Web** y **Android**.
 
-> Todos los diagramas fuente en **Mermaid** y sus imágenes renderizadas se encuentran indexados en [`docs/diagrams/README.md`](../diagrams/README.md).
-
 ---
 
 ## 1. Perfil del Sistema
@@ -104,8 +102,6 @@ Estructura modular del código en Dart (*Frontend*), evidenciando la separación
 
 ![Grafo de Dependencias entre Módulos](../diagrams/images/dependency-graph.png)
 
-> Ver definición completa en [`docs/diagrams/dependency-graph.md`](../diagrams/dependency-graph.md).
-
 ---
 
 ## 5. Flujos de Usuario
@@ -116,15 +112,11 @@ Recorrido inicial desde la pantalla de selección de modo (`Simple`, `Completa`,
 
 ![Flujo de Usuario: Onboarding y Primeros 2 Minutos](../diagrams/images/user-flow-onboarding.png)
 
-> Ver definición en Mermaid en [`docs/diagrams/user-flow-onboarding.md`](../diagrams/user-flow-onboarding.md).
-
 ### 5.2. Ciclo Diario de Despensa, Cocina, Ahorro `GTQ` y Nutrición
 
 Flujo completo de uso recurrente entre despensa, recetas, planificador multi-día, comparación de ahorro en `GTQ`, cierre `"Lo cociné"` (`"¿Qué se te acabó?"`), consejos nutricionales y ofertas de supermercado:
 
 ![Flujo de Usuario: Ciclo Diario de Cocina y Compras](../diagrams/images/user-flow-cooking-loop.png)
-
-> Ver definición en Mermaid en [`docs/diagrams/user-flow-cooking-loop.md`](../diagrams/user-flow-cooking-loop.md).
 
 ---
 
@@ -133,8 +125,6 @@ Flujo completo de uso recurrente entre despensa, recetas, planificador multi-dí
 Interacción paso a paso entre *UI*, servicios locales, `/api/parse-receipt`, `/api/sales`, `RecipeHistoryService` y `NutritionService`:
 
 ![Diagrama de Secuencia: Flujo Integral](../diagrams/images/sequence-cooking-flow.png)
-
-> Ver definición en Mermaid en [`docs/diagrams/sequence-cooking-flow.md`](../diagrams/sequence-cooking-flow.md).
 
 ---
 

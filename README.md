@@ -48,8 +48,6 @@
 | :---: | :---: |
 | ![Flujo de Onboarding](docs/diagrams/images/user-flow-onboarding.png) | ![Flujo Diario de Cocina y Compras](docs/diagrams/images/user-flow-cooking-loop.png) |
 
-> Los diagramas fuente en **Mermaid** (*C4 Context*, *C4 Container*, grafo de dependencias entre las 9 áreas funcionales, secuencia integral y flujos de usuario) y todas sus imágenes renderizadas se encuentran en [`docs/diagrams/README.md`](docs/diagrams/README.md) y [`docs/readme/arquitectura.md`](docs/readme/arquitectura.md).
-
 ---
 
 ## Comparativa Competitiva y Estado de Implementación
