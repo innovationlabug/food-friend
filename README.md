@@ -38,34 +38,17 @@
 
 ---
 
-## Diagrama de Arquitectura
+## Diagrama de Arquitectura y Flujos de Usuario
 
-```mermaid
-flowchart TB
-    User["Usuario (Web y Android)"]
+![Diagrama de Arquitectura de Food Friend](docs/diagrams/images/arquitectura-sistema.png)
 
-    subgraph Client ["Frontend Cliente (Flutter Material 3)"]
-        UI["Vistas Reactivas y Adaptativas<br/>Modos (Simple/Completa/Personalizada), Inicio, Despensa, Compras, Recetas, Planificador, Gestion, Nutricion y Ajustes"]
-        Services["Servicios y Motores Locales<br/>Catalogo (195+ items), Recetario (51 recetas), Planificador Multi-Dia, Precios GTQ, Historial y Nutricion Determinista"]
-        Storage[("Persistencia Local (SharedPreferences)<br/>Operacion Offline-First sin cuenta obligatoria")]
-        UI --> Services
-        Services --> Storage
-    end
+### Flujos de Usuario Principales
 
-    subgraph Backend ["Backend Proxy de Seguridad (Vercel Serverless Functions)"]
-        API["Endpoints /api/recipes, /api/detect-fridge, /api/parse-receipt, /api/sales, /api/refresh-sales<br/>Proteccion de GEMINI_API_KEY, validacion de payloads y cache de ofertas"]
-    end
+| *Onboarding* y Primeros 2 Minutos | Ciclo Diario de Despensa, Cocina y Compras |
+| :---: | :---: |
+| ![Flujo de Onboarding](docs/diagrams/images/user-flow-onboarding.png) | ![Flujo Diario de Cocina y Compras](docs/diagrams/images/user-flow-cooking-loop.png) |
 
-    subgraph External ["Servicios Externos"]
-        Gemini["Google Gemini 3.8 Flash (@google/genai)<br/>Vision multimodal y recetas bajo demanda"]
-        MealDB["TheMealDB REST API<br/>Respaldo secundario de recetas"]
-    end
-
-    User --> UI
-    Services -->|Solicitudes HTTPS JSON / Base64| API
-    API -->|Inferencia primaria| Gemini
-    API -->|Fallback secundario| MealDB
-```
+> Los diagramas fuente en **Mermaid** (*C4 Context*, *C4 Container*, grafo de dependencias entre las 9 áreas funcionales, secuencia integral y flujos de usuario) y todas sus imágenes renderizadas se encuentran en [`docs/diagrams/README.md`](docs/diagrams/README.md) y [`docs/readme/arquitectura.md`](docs/readme/arquitectura.md).
 
 ---
 
