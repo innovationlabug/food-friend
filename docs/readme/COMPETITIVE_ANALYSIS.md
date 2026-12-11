@@ -1,6 +1,6 @@
 # Competitive Analysis & Market Benchmarks
 
-This document compares **Food Friend** against established regional and global applications in the cooking, pantry management, and nutrition space, fulfilling the benchmark research requested in [PLANNING.md](file:///c:/Users/luisr/food-friend/PLANNING.md) and [SPEC.md](file:///c:/Users/luisr/food-friend/SPEC.md).
+This document compares **Food Friend** against established regional and global applications in the cooking, pantry management, and nutrition space.
 
 ---
 

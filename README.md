@@ -8,17 +8,21 @@
 
 ## Capturas de Pantalla de las Vistas Principales
 
-| Pantalla Principal | Mis Ingredientes (Despensa) | Agregar Ingrediente | Lista de Compras (*Por comprar*) |
+| Selección de Modo (*Onboarding*) | Pantalla Principal | Mis Ingredientes (Despensa) | Agregar Ingrediente |
 | :---: | :---: | :---: | :---: |
-| ![Pantalla Principal](docs/readme/screenshots/01_pantalla_principal.png) | ![Ingredientes Disponibles](docs/readme/screenshots/02_ingredientes_disponibles.png) | ![Agregar Ingrediente](docs/readme/screenshots/03_agregar_ingrediente.png) | ![Lista de Compras](docs/readme/screenshots/09_lista_compras.png) |
+| ![Selección de Modo](docs/readme/screenshots/00_seleccion_modo.png) | ![Pantalla Principal](docs/readme/screenshots/01_pantalla_principal.png) | ![Ingredientes Disponibles](docs/readme/screenshots/02_ingredientes_disponibles.png) | ![Agregar Ingrediente](docs/readme/screenshots/03_agregar_ingrediente.png) |
 
-| Escaneo de Refrigerador | Escaneo de Factura (`GTQ`) | Recetas Sugeridas | Detalle y Variaciones |
+| Escaneo de Refrigerador | Escaneo de Factura (`GTQ`) | Recetas Sugeridas | Detalle y Ahorro (`GTQ`) |
 | :---: | :---: | :---: | :---: |
 | ![Escaneo de Refrigerador](docs/readme/screenshots/04_escaneo_refrigerador.png) | ![Escaneo de Factura](docs/readme/screenshots/05_escaneo_factura.png) | ![Sugerencias de Recetas](docs/readme/screenshots/06_sugerencias_recetas.png) | ![Detalle de Receta](docs/readme/screenshots/07_detalle_receta.png) |
 
-| Gestión de Recetas | Consejos de Nutrición | Configuración y Personalización |
-| :---: | :---: | :---: |
-| ![Gestión de Recetas](docs/readme/screenshots/08_gestion_recetas.png) | ![Consejos de Nutrición](docs/readme/screenshots/10_consejos_nutricion.png) | ![Configuración](docs/readme/screenshots/11_configuracion.png) |
+| Planificador Multi-Día | Gestión de Recetas | Lista de Compras (*Por comprar*) | Ofertas de Supermercado |
+| :---: | :---: | :---: | :---: |
+| ![Planificador Multi-Día](docs/readme/screenshots/12_planificador_multidia.png) | ![Gestión de Recetas](docs/readme/screenshots/08_gestion_recetas.png) | ![Lista de Compras](docs/readme/screenshots/09_lista_compras.png) | ![Ofertas de Supermercado](docs/readme/screenshots/13_ofertas_supermercado.png) |
+
+| Consejos de Nutrición | Configuración y Modos |
+| :---: | :---: |
+| ![Consejos de Nutrición](docs/readme/screenshots/10_consejos_nutricion.png) | ![Configuración](docs/readme/screenshots/11_configuracion.png) |
 
 ---
 
@@ -67,7 +71,7 @@ flowchart TB
 
 ## Comparativa Competitiva y Estado de Implementación
 
-Resumen comparativo basado en [`COMPETITIVE_ANALYSIS.md`](COMPETITIVE_ANALYSIS.md) frente a alternativas internacionales (*SuperCook*, *Cookpad*, *Samsung Food*, *KitchenPal* y *PlantJammer*):
+Resumen comparativo basado en [`COMPETITIVE_ANALYSIS.md`](docs/readme/COMPETITIVE_ANALYSIS.md) frente a alternativas internacionales (*SuperCook*, *Cookpad*, *Samsung Food*, *KitchenPal* y *PlantJammer*):
 
 | Característica / Capacidad | Alternativas Actuales (*SuperCook*, *Cookpad*, *KitchenPal*) | Food Friend | Estado en Food Friend |
 | :--- | :--- | :--- | :---: |
@@ -130,7 +134,7 @@ flutter test
 
 ## Documentación Detallada (`docs/readme/`)
 
-Para consultar los detalles técnicos de implementación, diagramas adicionales y guías completas, revise los siguientes documentos:
+Para consultar los detalles técnicos de implementación, diagramas adicionales y guías completas, revise los siguientes documentos en `docs/readme/`:
 
 1. [**Arquitectura del Sistema (`arquitectura.md`)**](docs/readme/arquitectura.md): Diagramas *C4 Context*, *C4 Container*, grafo de dependencias entre módulos y flujos de secuencia.
 2. [**Entrada de Ingredientes y Lista de Compras (`ADD_INGREDIENTS.md`)**](docs/readme/ADD_INGREDIENTS.md): Implementación del catálogo de 195+ ingredientes, taxonomía de supermercado, escaneo de refrigerador/facturas y lista *Por comprar*.
@@ -140,4 +144,9 @@ Para consultar los detalles técnicos de implementación, diagramas adicionales 
 6. [**Llamadas a *LLM* y Estrategia de Respaldo (`llamadas_llm.md`)**](docs/readme/llamadas_llm.md): Diseño de *prompts*, seguridad del *proxy* y degradación elegante (*fallbacks*).
 7. [**Guía de Instalación, Ejecución y Despliegue (`guia_instalacion_despliegue.md`)**](docs/readme/guia_instalacion_despliegue.md): Instrucciones completas para desarrollo local, despliegue en Vercel (incluyendo organizaciones de GitHub en capa gratuita) y compilación de *APK*.
 8. [**Estrategia y Reporte de Pruebas (`pruebas.md`)**](docs/readme/pruebas.md): Pirámide de pruebas y desglose de pruebas unitarias, de *widgets*, *backend* e integración *end-to-end*.
-9. [**Catálogo de Funciones Implementadas (`IMPLEMENTED_FEATURES.md`)**](IMPLEMENTED_FEATURES.md) y [**Referencias de Costo a Domicilio (`comparacion-domicilio-gtq.md`)**](docs/comparacion-domicilio-gtq.md): Desglose de funciones esenciales vs. opcionales (*Simple* / *Completa* / *Personalizada*) y tabla calibrada en `GTQ`.
+9. [**Catálogo de Funciones Implementadas (`IMPLEMENTED_FEATURES.md`)**](docs/readme/IMPLEMENTED_FEATURES.md): Desglose de funciones esenciales vs. opcionales (*Simple* / *Completa* / *Personalizada*).
+10. [**Referencias de Costo a Domicilio (`comparacion-domicilio-gtq.md`)**](docs/readme/comparacion-domicilio-gtq.md): Tabla calibrada en Quetzales (`GTQ`) con referencias reales de restaurantes y plataformas de entrega en Guatemala.
+11. [**Factibilidad y Arquitectura de Ofertas (`supermarket-sales-feasibility.md`)**](docs/readme/supermarket-sales-feasibility.md): Análisis técnico de endpoints *VTEX IO* de La Torre y Walmart Guatemala y arquitectura de caché programado en Vercel Blob.
+12. [**Análisis Competitivo (`COMPETITIVE_ANALYSIS.md`)**](docs/readme/COMPETITIVE_ANALYSIS.md): Matriz comparativa frente a alternativas regionales y globales y diferenciadores estratégicos para Guatemala.
+
+*(Los reportes históricos generados tras implementaciones puntuales de fases anteriores se archivan en `docs/reports/`.)*

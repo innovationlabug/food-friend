@@ -1,6 +1,6 @@
 # Pending Work Checklist
 
-A clean checklist of what is still pending across [SPEC.md](file:///c:/Users/luisr/food-friend/SPEC.md), [PLANNING.md](file:///c:/Users/luisr/food-friend/PLANNING.md), [FEATURES.md](file:///c:/Users/luisr/food-friend/FEATURES.md), and the open GitHub Issues (`innovationlabug/food-friend`).
+A clean checklist of what is still pending across [SPEC.md](SPEC.md), [PLANNING.md](PLANNING.md), [FEATURES.md](FEATURES.md), and the open GitHub Issues (`innovationlabug/food-friend`).
 
 ---
 

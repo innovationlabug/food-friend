@@ -1,8 +1,8 @@
 # Features Backlog
 
-This document defines the structured, outcome-oriented **Features** for **Food Friend**, combining the **Iteration 3** roadmap from [SPEC.md](file:///c:/Users/luisr/food-friend/SPEC.md) (*Next week plan*) and [PLANNING.md](file:///c:/Users/luisr/food-friend/PLANNING.md) (*Iteration 3 / Week 3 updated planning*) along with repository GitHub Issues (`innovationlabug/food-friend`). Every feature defines the product problem, scope and deliverables, and testable acceptance criteria.
+This document defines the structured, outcome-oriented **Features** for **Food Friend**, combining the **Iteration 3** roadmap from [SPEC.md](SPEC.md) (*Next week plan*) and [PLANNING.md](PLANNING.md) (*Iteration 3 / Week 3 updated planning*) along with repository GitHub Issues (`innovationlabug/food-friend`). Every feature defines the product problem, scope and deliverables, and testable acceptance criteria.
 
-> **Convention:** Mark completed acceptance criteria and features with `[x]` once implemented, verified, and committed according to [AGENTS.md](file:///c:/Users/luisr/food-friend/AGENTS.md).
+> **Convention:** Mark completed acceptance criteria and features with `[x]` once implemented, verified, and committed according to [AGENTS.md](../../AGENTS.md).
 
 ---
 
