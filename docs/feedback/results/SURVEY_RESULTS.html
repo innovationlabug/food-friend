@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resultados encuesta</title>
+  <style>
+    :root {
+      --bg: #f5f7f4;
+      --surface: #ffffff;
+      --surface-muted: #eef3ee;
+      --ink: #17211c;
+      --ink-muted: #52635a;
+      --border: #dce4de;
+      --primary: #1b6b46;
+      --primary-light: #e4f1ea;
+      --primary-mid: #4c8f6e;
+      --secondary: #e07a5f;
+      --secondary-light: #fbece7;
+      --amber: #d4942a;
+      --amber-light: #fbf3e2;
+      --slate: #94a39b;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow-sm: 0 2px 8px rgba(23, 33, 28, 0.04);
+      --shadow-md: 0 10px 28px rgba(23, 33, 28, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #134e33 0%, #1b6b46 58%, #268458 100%);
+      color: #ffffff;
+      border-radius: 24px;
+      padding: 36px 38px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(224, 122, 95, 0.25) 0%, rgba(224, 122, 95, 0) 70%);
+      right: -80px;
+      top: -110px;
+      pointer-events: none;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      margin-bottom: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #d6efe2;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+    }
+
+    .hero h1 {
+      font-size: clamp(1.65rem, 2.7vw, 2.3rem);
+      line-height: 1.18;
+      font-weight: 750;
+      margin-bottom: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-list {
+      font-size: 0.96rem;
+      color: #e1f2e9;
+      margin-top: 4px;
+      padding-left: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-list > li + li {
+      margin-top: 6px;
+    }
+
+    .hero-list ul {
+      margin-top: 4px;
+      padding-left: 20px;
+      color: #d3ebde;
+      font-size: 0.91rem;
+    }
+
+    .hero-list ul li + li {
+      margin-top: 2px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .kpi-detail {
+      font-size: 0.83rem;
+      color: var(--ink-muted);
+    }
+
+    .ring-wrap {
+      flex-shrink: 0;
+      width: 64px;
+      height: 64px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-wrap span {
+      position: absolute;
+      font-size: 0.78rem;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    /* Navigation / Filter Bar */
+    .filter-bar {
+      position: sticky;
+      top: 12px;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.87rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .tab-btn:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Spotlight Grid */
+    .spotlight-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 30px;
+    }
+
+    .spotlight-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .spotlight-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .icon-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .icon-green {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .icon-coral {
+      background: var(--secondary-light);
+      color: #b75137;
+    }
+
+    .icon-amber {
+      background: var(--amber-light);
+      color: #9b6711;
+    }
+
+    .spotlight-head h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .spotlight-sub {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    /* Section Headings */
+    .section-block {
+      margin-bottom: 32px;
+    }
+
+    .section-header {
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .section-header h2 {
+      font-size: 1.24rem;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    /* Question Cards Grid */
+    .questions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .q-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .q-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .q-num {
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 1rem;
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
+
+    .q-title-wrap {
+      flex: 1;
+    }
+
+    .q-title {
+      font-size: 1rem;
+      font-weight: 720;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .q-prompt {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+
+    .multi-note {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: -4px;
+    }
+
+    .bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bar-label-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 0.85rem;
+    }
+
+    .bar-text {
+      color: var(--ink);
+    }
+
+    .bar-text.muted {
+      color: var(--ink-muted);
+    }
+
+    .bar-stat {
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+
+    .bar-stat.zero {
+      color: var(--slate);
+      font-weight: 600;
+    }
+
+    .track {
+      height: 9px;
+      background: #edf1ee;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .fill.primary {
+      background: var(--primary);
+    }
+
+    .fill.mid {
+      background: var(--primary-mid);
+    }
+
+    .fill.coral {
+      background: var(--secondary);
+    }
+
+    .fill.amber {
+      background: var(--amber);
+    }
+
+    .fill.slate {
+      background: var(--slate);
+    }
+
+    .extra-dropdown {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8faf8;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+    }
+
+    .extra-dropdown summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--primary);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .extra-dropdown summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .extra-dropdown summary::after {
+      content: "+";
+      font-size: 1rem;
+      line-height: 1;
+      color: var(--ink-muted);
+    }
+
+    .extra-dropdown[open] summary::after {
+      content: "−";
+    }
+
+    .extra-dropdown ul {
+      margin-top: 8px;
+      padding-left: 18px;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Findings */
+    .findings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .finding-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .finding-card h3 {
+      font-size: 1rem;
+      font-weight: 730;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .finding-card p {
+      font-size: 0.89rem;
+      color: var(--ink-muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 980px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .spotlight-grid {
+        grid-template-columns: 1fr;
+      }
+      .questions-grid,
+      .findings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .page {
+        padding: 16px 14px 44px;
+      }
+      .hero {
+        padding: 24px 20px;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      .filter-bar {
+        display: none;
+      }
+      .section-block,
+      .spotlight-grid,
+      .kpi-grid {
+        display: block !important;
+      }
+      .q-card,
+      .kpi-card,
+      .spotlight-card,
+      .finding-card {
+        break-inside: avoid;
+        box-shadow: none;
+        margin-bottom: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <!-- HERO -->
+    <header class="hero">
+      <div class="hero-top">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </svg>
+          </span>
+          <span>Food Friend</span>
+        </div>
+      </div>
+
+      <h1>Resultados encuesta</h1>
+      <ul class="hero-list">
+        <li>6 participantes en Guatemala
+          <ul>
+            <li>3 técnicos y 3 no técnicos</li>
+            <li>4 hombres y 2 mujeres</li>
+            <li>Todos cocinan en casa y eligieron la app web</li>
+          </ul>
+        </li>
+        <li>Prueba inicial y seguimiento días después</li>
+      </ul>
+    </header>
+
+    <!-- KPI CARDS -->
+    <section class="kpi-grid" aria-label="Indicadores principales">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Acceso y Facilidad</div>
+          <div class="kpi-value">6 / 6</div>
+          <div class="kpi-detail">100% sin errores web · 100% fácil o muy fácil</div>
+        </div>
+        <div class="ring-wrap" aria-hidden="true">
+          <svg width="64" height="64" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="#e4f1ea" stroke-width="7"/>
+            <circle cx="32" cy="32" r="26" fill="none" stroke="#1b6b46" stroke-width="7" stroke-dasharray="163.4" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-90 32 32)"/>
+          </svg>
+          <span>100%</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Uso Repetido (Días después)</div>
+          <div class="kpi-value">5 / 6</div>
+          <div class="kpi-detail">Volvió sin recordatorio (2 diario, 2 veces, 1 vez)</div>
+        </div>
+        <div class="ring-wrap" aria-hidden="true">
+          <svg width="64" height="64" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="#e4f1ea" stroke-width="7"/>
+            <circle cx="32" cy="32" r="26" fill="none" stroke="#1b6b46" stroke-width="7" stroke-dasharray="163.4" stroke-dashoffset="27.2" stroke-linecap="round" transform="rotate(-90 32 32)"/>
+          </svg>
+          <span>83%</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Proyección Semanal</div>
+          <div class="kpi-value">5 / 6</div>
+          <div class="kpi-detail">1 Muy probable · 4 Algo probable</div>
+        </div>
+        <div class="ring-wrap" aria-hidden="true">
+          <svg width="64" height="64" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="#e4f1ea" stroke-width="7"/>
+            <circle cx="32" cy="32" r="26" fill="none" stroke="#4c8f6e" stroke-width="7" stroke-dasharray="163.4" stroke-dashoffset="27.2" stroke-linecap="round" transform="rotate(-90 32 32)"/>
+          </svg>
+          <span>83%</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Prioridad #1 de Mejora</div>
+          <div class="kpi-value">50%</div>
+          <div class="kpi-detail">3/6 piden mejor escaneo de refri y facturas</div>
+        </div>
+        <div class="ring-wrap" aria-hidden="true">
+          <svg width="64" height="64" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="#fbece7" stroke-width="7"/>
+            <circle cx="32" cy="32" r="26" fill="none" stroke="#e07a5f" stroke-width="7" stroke-dasharray="163.4" stroke-dashoffset="81.7" stroke-linecap="round" transform="rotate(-90 32 32)"/>
+          </svg>
+          <span>3/6</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILTER BAR -->
+    <nav class="filter-bar" aria-label="Filtrar secciones del reporte">
+      <div class="filter-tabs" role="tablist">
+        <button class="tab-btn active" data-filter="all" role="tab" aria-selected="true">Vista completa</button>
+        <button class="tab-btn" data-filter="sec-1" role="tab" aria-selected="false">A1. Primeros pasos y UI</button>
+        <button class="tab-btn" data-filter="sec-2" role="tab" aria-selected="false">A2. Captura de ingredientes</button>
+        <button class="tab-btn" data-filter="sec-3" role="tab" aria-selected="false">A3. Recetas, ahorro y compras</button>
+        <button class="tab-btn" data-filter="sec-b" role="tab" aria-selected="false">B. Retención</button>
+        <!-- <button class="tab-btn" data-filter="sec-findings" role="tab" aria-selected="false">Hallazgos</button> -->
+      </div>
+    </nav>
+
+    <!-- SECTION 1 -->
+    <section class="section-block" data-section="sec-1">
+      <div class="section-header">
+        <h2>A1. Primeros pasos y diseño</h2>
+      </div>
+
+      <div class="questions-grid">
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P1</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Acceso y claridad desde el inicio</div>
+              <div class="q-prompt">Carga del enlace web, subida de fotos y comprensión de la promesa inicial.</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Sí, cargó bien y entendí de inmediato para qué sirve.</span><span class="bar-stat">4 (66.7%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 66.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Cargó bien, aunque al principio no quedó claro qué hacer primero.</span><span class="bar-stat">2 (33.3%)</span></div>
+              <div class="track"><div class="fill amber" style="width: 33.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Problemas al subir fotos o errores que frenaron</span><span class="bar-stat zero">0 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P2</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Inicio y guía en 2 pasos</div>
+              <div class="q-prompt">Selección de modo (Simple, Completa o Personalizada) y recorrido guiado.</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Muy útil y claro; directo a recetas en menos de 2 minutos.</span><span class="bar-stat">2 (33.3%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 33.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Útil en general, aunque dudé brevemente en algún paso o consejo.</span><span class="bar-stat">4 (66.7%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 66.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Algo confuso, largo o innecesario</span><span class="bar-stat zero">0 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P3</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Organización de la pantalla principal</div>
+              <div class="q-prompt">Percepción visual de los paneles en inicio.</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Muy limpia y clara; todo se entiende a primera vista y aporta valor.</span><span class="bar-stat">4 (66.7%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 66.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Clara en general, aunque movería extras al menú para simplificarla.</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 16.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Algo cargada; al principio cuesta saber dónde tocar primero.</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill coral" style="width: 16.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Muy saturada</span><span class="bar-stat zero">0 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P4</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Comodidad y lectura en pantalla</div>
+              <div class="q-prompt">Legibilidad de tarjetas, botones, filtros de tiempo y precios.</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Muy cómodos; todo se lee y se toca bien sin esfuerzo.</span><span class="bar-stat">3 (50.0%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 50%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Cómodos en general, aunque algún texto o botón se ve pequeño.</span><span class="bar-stat">2 (33.3%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 33.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Algo apretados o incómodos; cuesta leer ciertas tarjetas o filtros.</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill coral" style="width: 16.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Muy incómodos</span><span class="bar-stat zero">0 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section class="section-block" data-section="sec-2">
+      <div class="section-header">
+        <h2>A2. Cómo agregaron sus ingredientes</h2>
+      </div>
+
+      <div class="questions-grid">
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P5</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Método preferido en la rutina real</div>
+              <div class="q-prompt">Qué método funcionó mejor o usarían más seguido.</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Búsqueda manual o por categorías</span><span class="bar-stat">3 (50.0%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 50%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Foto de factura del supermercado</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 16.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Foto del refrigerador o alacena</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 16.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Una combinación de varios</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill amber" style="width: 16.7%"></div></div>
+            </div>
+          </div>
+          <details class="extra-dropdown">
+            <summary>Ver respuesta adicional (1)</summary>
+            <ul>
+              <li>Primero foto del refrigerador, luego búsqueda manual</li>
+            </ul>
+          </details>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P6</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Foto del refrigerador o alacena</div>
+              <div class="q-prompt">Reconocimiento sobre envases y bolsas reales.</div>
+            </div>
+          </div>
+          <div class="multi-note">Opción múltiple (se podía marcar más de una respuesta)</div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Reconoció casi todo bien sin tener que corregir mucho.</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 16.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Reconoció varios, pero falló con envases reutilizados (yogur, helado, tuppers).</span><span class="bar-stat">4 (66.7%)</span></div>
+              <div class="track"><div class="fill coral" style="width: 66.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Falló bastante con bolsas de mercado sin etiqueta o productos tapados.</span><span class="bar-stat">2 (33.3%)</span></div>
+              <div class="track"><div class="fill amber" style="width: 33.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Reconoció muy poco o tardó demasiado</span><span class="bar-stat zero">0 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+          </div>
+          <details class="extra-dropdown">
+            <summary>Ver ingredientes que fallaron o fueron confundidos (4)</summary>
+            <ul>
+              <li>Tuppers con comida preparada</li>
+              <li>Tuppers opacos</li>
+              <li>Trastes plasticos</li>
+              <li>Bolsa plástica</li>
+            </ul>
+          </details>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P7</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Foto de factura real de supermercado</div>
+              <div class="q-prompt">Lectura de alimentos y precios en tickets reales.</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Leyó bien casi todos los alimentos y montos.</span><span class="bar-stat">4 (66.7%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 66.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Leyó varios, pero se confundió con abreviaturas o incluyó no comida.</span><span class="bar-stat">2 (33.3%)</span></div>
+              <div class="track"><div class="fill amber" style="width: 33.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Problemas por dobleces/arrugas o falla general</span><span class="bar-stat zero">0 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+          </div>
+          <details class="extra-dropdown">
+            <summary>Ver qué leyó mal o no detectó (2)</summary>
+            <ul>
+              <li>Recibo de walmart bien, recibo de pricesmart mal</li>
+              <li>Shampoo con frutas en el nombre</li>
+            </ul>
+          </details>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P8</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Búsqueda manual y categorías</div>
+              <div class="q-prompt">Rapidez al escribir nombres o explorar categorías.</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Muy fácil y rápida tanto al escribir como al explorar por categorías.</span><span class="bar-stat">2 (33.3%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 33.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Fácil en general, aunque algún ingrediente común no apareció como lo busqué.</span><span class="bar-stat">4 (66.7%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 66.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Algo lenta/confusa o difícil</span><span class="bar-stat zero">0 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P9</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Cantidades, marcas y fechas de vencimiento</div>
+              <div class="q-prompt">Nivel de detalle deseado al gestionar despensa y lista "Por comprar".</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Prefiero mantenerlo simple: con saber qué tengo y qué me falta es suficiente.</span><span class="bar-stat">3 (50.0%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 50%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Me gustaría anotar cantidades exactas (como 500 g o 1 litro), marcas y fechas de vencimiento.</span><span class="bar-stat">2 (33.3%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 33.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Solo necesito cantidades o marcas en "Por comprar", no en mi despensa en casa.</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill amber" style="width: 16.7%"></div></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section class="section-block" data-section="sec-3">
+      <div class="section-header">
+        <h2>A3. Recetas, cocina, ahorro y compras</h2>
+      </div>
+
+      <div class="questions-grid">
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P10</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Recetas sugeridas, filtros de tiempo e IA</div>
+              <div class="q-prompt">Relevancia del recetario, filtros de tiempo y generación con IA.</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Muy útiles; encontré platillos realistas para mi tiempo disponible.</span><span class="bar-stat">3 (50.0%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 50%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Útiles en general, aunque faltaron más opciones cotidianas o rápidas.</span><span class="bar-stat">3 (50.0%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 50%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Poco o nada útiles</span><span class="bar-stat zero">0 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P11</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Actualizar la despensa ("Lo cociné" y "¿Qué se te acabó?")</div>
+              <div class="q-prompt">Fluidez y hábito real del descuento post-cocina.</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Muy práctico y rápido; actualiza despensa y compras en segundos.</span><span class="bar-stat">3 (50.0%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 50%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Útil, aunque faltó algún ingrediente o siento que a veces se me olvidaría usarlo.</span><span class="bar-stat">3 (50.0%)</span></div>
+              <div class="track"><div class="fill amber" style="width: 50%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Poco práctico o no lo usé</span><span class="bar-stat zero">0 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P12</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Reemplazos y ahorro vs. pedir a domicilio</div>
+              <div class="q-prompt">Utilidad de sustituciones y credibilidad de precios y nutrición.</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Muy prácticos los reemplazos y creíble el ahorro y nutrición.</span><span class="bar-stat">2 (33.3%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 33.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Los reemplazos sirven, pero los precios no coinciden con lo que gasto.</span><span class="bar-stat">2 (33.3%)</span></div>
+              <div class="track"><div class="fill amber" style="width: 33.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Los precios están bien, pero los reemplazos no aplican mucho.</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 16.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Ninguno de los dos me pareció útil o realista.</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill coral" style="width: 16.7%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P13</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Lista "Por comprar", ofertas y nutrición</div>
+              <div class="q-prompt">Elementos marcados como realmente útiles.</div>
+            </div>
+          </div>
+          <div class="multi-note">Opción múltiple (se podía marcar más de una respuesta)</div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Las ofertas de supermercados</span><span class="bar-stat">4 (66.7%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 66.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Las metas de salud y consejos de nutrición dentro de las recetas</span><span class="bar-stat">3 (50.0%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 50%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Las sugerencias de qué comprar para completar favoritas o metas</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill amber" style="width: 16.7%"></div></div>
+            </div>
+          </div>
+          <details class="extra-dropdown">
+            <summary>Ver comentarios adicionales (1)</summary>
+            <ul>
+              <li>Poner ofertas de pricesmart</li>
+            </ul>
+          </details>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P14</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Facilidad de uso general</div>
+              <div class="q-prompt">Qué tan fácil resultó usar la app por primera vez (o para alguien sin experiencia).</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Muy fácil; se entiende sola de principio a fin.</span><span class="bar-stat">2 (33.3%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 33.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Fácil en general; solo tuve que pensar un poco en un par de pasos.</span><span class="bar-stat">4 (66.7%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 66.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Algo difícil o muy difícil</span><span class="bar-stat zero">0 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION B -->
+    <section class="section-block" data-section="sec-b">
+      <div class="section-header">
+        <h2>B. Retención y seguimiento días después</h2>
+      </div>
+
+      <div class="questions-grid">
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P15</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Uso por iniciativa propia</div>
+              <div class="q-prompt">Reapertura sin recordatorio días después.</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Sí, todos los días.</span><span class="bar-stat">2 (33.3%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 33.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Sí, un par de veces.</span><span class="bar-stat">2 (33.3%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 33.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Sí, una sola vez.</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill amber" style="width: 16.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">No, no volví a abrirla.</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill coral" style="width: 16.7%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P16a</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Si sí la abriste, ¿para qué la usaste?</div>
+              <div class="q-prompt">Acciones realizadas al volver por iniciativa propia (n = 5).</div>
+            </div>
+          </div>
+          <div class="multi-note">Opción múltiple (se podía marcar más de una respuesta)</div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Buscar qué cocinar hoy con lo que tenía en casa</span><span class="bar-stat">5 / 5 (100%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 100%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Ver ofertas de supermercados, ahorro o consejos de nutrición</span><span class="bar-stat">4 / 5 (80%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 80%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Marcar una receta como cocinada ("Lo cociné") y descontar despensa</span><span class="bar-stat">1 / 5 (20%)</span></div>
+              <div class="track"><div class="fill amber" style="width: 20%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Revisar "Por comprar" o agregar ingredientes nuevos</span><span class="bar-stat zero">0 / 5 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P16b</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Si no la abriste, ¿qué te frenó?</div>
+              <div class="q-prompt">Motivo reportado por quien no regresó (n = 1).</div>
+            </div>
+          </div>
+          <div class="multi-note">Opción múltiple (se podía marcar más de una respuesta)</div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Se me olvidó abrirla al momento de cocinar o hacer el súper.</span><span class="bar-stat">1 / 1 (100%)</span></div>
+              <div class="track"><div class="fill coral" style="width: 100%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Pereza/despensa, recetas, no cocinó o falla técnica</span><span class="bar-stat zero">0 / 1 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P17</span>
+            <div class="q-title-wrap">
+              <div class="q-title">Probabilidad de uso semanal</div>
+              <div class="q-prompt">Adopción esperada en la rutina tras estos días.</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Muy probable; encaja en mi rutina de cocina o compras.</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 16.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Algo probable; la usaría de vez en cuando cuando no sepa qué cocinar.</span><span class="bar-stat">4 (66.7%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 66.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Poco probable</span><span class="bar-stat zero">0 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Nada probable; no creo volver a usarla por mi cuenta.</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill coral" style="width: 16.7%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="q-card">
+          <div class="q-top">
+            <span class="q-num">P18</span>
+            <div class="q-title-wrap">
+              <div class="q-title">El único cambio que la haría indispensable cada semana</div>
+              <div class="q-prompt">Prioridad única elegida por cada hogar para uso semanal sostenido.</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Mejor precisión al escanear fotos del refri (tuppers, bolsas) y facturas.</span><span class="bar-stat">3 (50.0%)</span></div>
+              <div class="track"><div class="fill coral" style="width: 50%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Recordatorios útiles para el día de compras o avisos antes de que se venzan los alimentos.</span><span class="bar-stat">2 (33.3%)</span></div>
+              <div class="track"><div class="fill primary" style="width: 33.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text">Poder guardar cantidades, unidades o marcas en la despensa y lista de compras.</span><span class="bar-stat">1 (16.7%)</span></div>
+              <div class="track"><div class="fill mid" style="width: 16.7%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-line"><span class="bar-text muted">Menos esfuerzo tras escanear/cocinar o más recetas cotidianas</span><span class="bar-stat zero">0 (0%)</span></div>
+              <div class="track"><div class="fill slate" style="width: 0%"></div></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- FINDINGS (commented out)
+    <section class="section-block" data-section="sec-findings">
+      <div class="section-header">
+        <h2>Hallazgos Accionables y Próximos Pasos</h2>
+      </div>
+
+      <div class="findings-grid">
+        <article class="finding-card">
+          <h3>
+            <span class="icon-box icon-green" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </span>
+            1. La app web validó en campo sin fricción técnica
+          </h3>
+          <p>Los 6 hogares prefirieron la web móvil frente al APK y completaron el flujo sin fallas de carga o subida de fotos (6/6 la calificaron fácil o muy fácil). Solo 2/6 dudaron en qué hacer primero y 4/6 en algún paso de la guía inicial.</p>
+        </article>
+
+        <article class="finding-card">
+          <h3>
+            <span class="icon-box icon-coral" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </span>
+            2. El escaneo del refri frena la adopción automática
+          </h3>
+          <p>Las facturas funcionaron bien para 4/6 participantes, pero las fotos del refrigerador fallaron con envases reutilizados/tuppers (4/6) y bolsas sin etiqueta (2/6). Por eso la mitad (3/6) prefirió búsqueda manual y mejorar el escaneo es la prioridad #1 (3/6).</p>
+        </article>
+
+        <article class="finding-card">
+          <h3>
+            <span class="icon-box icon-amber" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </span>
+            3. Ampliar sinónimos locales y precios calibrados
+          </h3>
+          <p>4/6 usuarios encontraron búsqueda fácil pero no hallaron algún ingrediente cotidiano bajo el nombre que escribieron, y 2/6 notaron diferencias entre los precios estimados en Q y su gasto real. Afinar alias locales y referencias de costos aumentará la confianza.</p>
+        </article>
+
+        <article class="finding-card">
+          <h3>
+            <span class="icon-box icon-green" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </span>
+            4. De uso ocasional a hábito semanal con recordatorios
+          </h3>
+          <p>5/6 volvieron sin recordatorio principalmente para ver qué cocinar hoy (5/5) y revisar ofertas o nutrición (4/5), aunque casi nadie actualizó despensa o compras al regresar. Sumar recordatorios de compras/vencimiento (2/6) ataca directo el olvido.</p>
+        </article>
+      </div>
+    </section>
+    -->
+  </main>
+
+  <script>
+    (function () {
+      const buttons = document.querySelectorAll('.tab-btn');
+      const sections = document.querySelectorAll('.section-block');
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const filter = btn.getAttribute('data-filter');
+          buttons.forEach((b) => {
+            b.classList.remove('active');
+            b.setAttribute('aria-selected', 'false');
+          });
+          btn.classList.add('active');
+          btn.setAttribute('aria-selected', 'true');
+
+          if (filter === 'all') {
+            sections.forEach((s) => s.classList.remove('hidden'));
+          } else {
+            sections.forEach((s) => {
+              s.classList.toggle('hidden', s.getAttribute('data-section') !== filter);
+            });
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

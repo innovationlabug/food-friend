@@ -129,5 +129,6 @@ Para consultar los detalles técnicos de implementación, diagramas adicionales 
 10. [**Referencias de Costo a Domicilio (`comparacion-domicilio-gtq.md`)**](docs/readme/comparacion-domicilio-gtq.md): Tabla calibrada en Quetzales (`GTQ`) con referencias reales de restaurantes y plataformas de entrega en Guatemala.
 11. [**Factibilidad y Arquitectura de Ofertas (`supermarket-sales-feasibility.md`)**](docs/readme/supermarket-sales-feasibility.md): Análisis técnico de endpoints *VTEX IO* de La Torre y Walmart Guatemala y arquitectura de caché programado en Vercel Blob.
 12. [**Análisis Competitivo (`COMPETITIVE_ANALYSIS.md`)**](docs/readme/COMPETITIVE_ANALYSIS.md): Matriz comparativa frente a alternativas regionales y globales y diferenciadores estratégicos para Guatemala.
+13. [**Validación en Campo y Resultados de Encuesta (`SURVEY_SUMMARY.md`)**](docs/feedback/results/SURVEY_SUMMARY.md): Resumen de resultados de las 6 encuestas en Guatemala ([demografía y metodología](docs/feedback/results/DEMOGRAPHICS_AND_METHODOLOGY.md)).
 
 *(Los reportes históricos generados tras implementaciones puntuales de fases anteriores se archivan en `docs/reports/`.)*
